@@ -1,4 +1,5 @@
 // Shpritz Perfume: каталог, фильтры, корзина, картинка заказа
+import {advise} from './advisor.js';
 const load=async(f,d)=>{try{const r=await fetch('data/'+f+'.json');if(!r.ok)throw 0;return await r.json()}catch{return d}};
 const[CFG,LOCKERS,RAW]=await Promise.all([load('settings',{}),load('lockers',[]),load('catalog',null)]);
 const $=id=>document.getElementById(id),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),eur=n=>n.toFixed(2).replace('.',',')+' €';
@@ -23,10 +24,16 @@ const list=()=>{const r=found(),k=F.notes.flat().length+!!F.perf+!!F.ml+(F.max<T
 const show=(h,w)=>{$('dlg').className=w?'wide':'';$('box').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()};
 const X='<button data-a="close" aria-label="Закрыть"><svg class="i" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg></button>';
 const bar=t=>`<div class="bar"><h2>${E(t)}</h2>${X}</div>`;
+// Советник
+let talk=[];
+const HINTS=['Свежий на лето','Тёплый на зиму','Подарок для неё до 15 €','Похоже на мою коллекцию'];
+const advView=()=>{const o=talk[0];show(bar('Советник')+(o?`<div class="col" style="gap:8px"><span class="mute">${E(o.q)}</span><p role="status" style="margin:0;font-size:18px">${E(o.text)}</p></div>${o.list.length?`<div>${o.list.map(x=>line(snap(x.p),`<button class="link" data-a="advAdd" data-v="${x.p.id}|${x.size.ml}">В корзину: ${x.size.ml} мл, ${eur(x.size.eur)}</button>`,x.r.length?'<br>'+E(x.r.join(', ')):'')).join('')}</div>`:''}`:'<p style="margin:0">Напишите, что ищете: любимые ноты, для кого, на какой случай, на какую сумму. Подберу из того, что есть в наличии.</p>')
+ +`<label><span class="cap">Ваш запрос</span><input id="ask" maxlength="200" autocomplete="off" placeholder="Например, тёплый с ванилью, без уда"></label><button class="go" data-a="ask">Подобрать</button><div class="pick">${HINTS.filter((h,i)=>i<3||my.fav.length||my.col.length).map(h=>`<button data-a="hint" data-v="${E(h)}">${E(h)}</button>`).join('')}</div>`)};
+const ask=q=>{if(!q.trim())return $('ask').focus();const ids=[...my.fav,...my.col].map(x=>x.id);talk=[{q,...advise(q,P,P.filter(p=>ids.includes(p.id)))}];advView();$('dlg').scrollTop=0};
 // Моё: избранное, коллекция, сохранённые корзины. Хранится на устройстве клиента
-let my={fav:[],col:[],carts:[]},tab='fav';
+let my={fav:[],col:[],carts:[]},tab='col';
 try{const m=JSON.parse(localStorage.shpritzMy||'{}');for(const k in my)if(Array.isArray(m[k]))my[k]=m[k]}catch{}
-let kept=true;const keep=()=>{try{localStorage.shpritzMy=JSON.stringify(my);kept=true}catch{kept=false}};
+let kept=true;const keep=()=>{$('mn').textContent=my.col.length||'';try{localStorage.shpritzMy=JSON.stringify(my);kept=true}catch{kept=false}};
 const heart=on=>`<svg class="i" viewBox="0 0 24 24" ${on?'style="fill:currentColor"':''}><path d="M12 20.5C5 15.5 2.8 12 2.8 8.6A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 9.2 1.9c0 3.4-2.2 6.9-9.2 11.9Z"/></svg>`;
 const isFav=id=>my.fav.some(f=>f.id===id),colOf=id=>my.col.find(c=>c.id===id);
 const snap=p=>({id:p.id,name:p.name,brand:p.brand});
@@ -34,10 +41,10 @@ const snap=p=>({id:p.id,name:p.name,brand:p.brand});
 const similar=()=>{const mine=new Set([...my.fav,...my.col].map(x=>x.id)),w={};for(const x of[...my.fav,...my.col]){const p=byId.get(x.id);if(p)for(const n of new Set(p.notes))w[n.toLowerCase()]=(w[n.toLowerCase()]||0)+1}
  return P.filter(p=>p.stock&&!mine.has(p.id)).map(p=>{const c=[...new Set(p.notes)].filter(n=>w[n.toLowerCase()]);return{p,c,s:c.reduce((a,n)=>a+w[n.toLowerCase()],0)}}).filter(x=>x.s).sort((a,b)=>b.s-a.s).slice(0,4)};
 const line=(x,acts,note='')=>{const p=byId.get(x.id);return`<div class="mine"><button class="mpic" ${p?`data-a="open" data-v="${p.id}"`:'disabled'} aria-label="${E(x.name)}">${p?art(p):''}</button><div><span class="cap">${E(x.brand||'')}</span><div>${E(x.name)}</div><span class="mute">${p?(p.stock?'от '+eur(Math.min(...p.sizes.map(z=>z.eur))):'Нет в наличии'):x.id!=null?'Сейчас нет в каталоге':''}${note}</span>${acts?`<div class="acts">${acts}</div>`:''}</div></div>`};
-const myView=()=>{const T=[['fav','Избранное',my.fav.length],['col','Коллекция',my.col.length],['carts','Корзины',my.carts.length]];
+const myView=()=>{const T=[['col','Мои духи',my.col.length],['fav','Избранное',my.fav.length],['carts','Корзины',my.carts.length]];
  const colBlock=(st,t)=>{const a=my.col.map((x,i)=>({x,i})).filter(o=>o.x.st===st);return a.length?`<div><div class="cap">${t}</div>${a.map(({x,i})=>line(x,`<button class="link" data-a="colSet" data-v="${i}">${st==='have'?'Закончился':'Снова есть'}</button>${st==='out'&&byId.get(x.id)?.stock?`<button class="link" data-a="open" data-v="${x.id}">Заказать снова</button>`:''}<button class="link" data-a="colDel" data-v="${i}">Убрать</button>`)).join('')}</div>`:''};
  const sim=tab==='carts'?[]:similar();
- show(bar('Моё')+`<div class="scroll">${T.map(([k,t,n])=>`<button class="tab" data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${t}${n?' '+n:''}</button>`).join('')}</div>`+
+ show(bar('Моя коллекция')+`<div class="scroll">${T.map(([k,t,n])=>`<button class="tab" data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${t}${n?' '+n:''}</button>`).join('')}</div>`+
  (tab==='fav'?(my.fav.length?`<div>${my.fav.map((x,i)=>line(x,`<button class="link" data-a="favDel" data-v="${i}">Убрать</button>`)).join('')}</div>`:'<p class="mute">Нажмите на сердечко у аромата, и он появится здесь.</p>')
  :tab==='col'?(colBlock('have','Есть у меня')+colBlock('out','Закончились')||'<p class="mute">Отмечайте ароматы кнопкой «Есть у меня» на странице товара или впишите свои ниже.</p>')+`<div class="after col" style="gap:14px"><label><span class="cap">Добавить свой аромат</span><input id="own" placeholder="Бренд и название" maxlength="80"></label><button class="go ghost" data-a="own">Добавить в коллекцию</button></div>`
  :my.carts.length?`<div>${my.carts.map((c,i)=>`<div class="row"><div>${E(c.name)}<br><span class="mute">${new Date(c.at).toLocaleDateString('ru-RU')}, ароматов: ${c.items.reduce((a,x)=>a+x.q,0)}<br>${E(c.items.map(x=>x.name).join(', '))}</span></div><span></span><div class="acts"><button class="link" data-a="cartLoad" data-v="${i}">Открыть</button><button class="link" data-a="cartDel" data-v="${i}">Удалить</button></div></div>`).join('')}</div>`:'<p class="mute">Соберите корзину и нажмите в ней «Сохранить корзину».</p>')+
@@ -87,11 +94,12 @@ const picView=async()=>{const c=await draw();blob=await new Promise(r=>c.toBlob(
  show(bar('Картинка заказа')+`<img id="pic" alt="Заказ на ${eur(goods()+ship())}" src="${c.toDataURL()}"><button class="go" data-a="share">Поделиться</button><p id="msg" class="mute" style="margin:0" role="status">Отправьте картинку менеджеру в удобном приложении.</p><div class="pair">${[['Telegram',CFG.telegram],['Instagram',CFG.instagram]].map(([n,u])=>u?`<a href="${E(u)}" target="_blank" rel="noopener">${n}</a>`:`<button data-a="nolink" data-v="${n}">${n}</button>`).join('')}</div><button class="link" data-a="cart">Назад в корзину</button>`)};
 const setCol=(st)=>{const c=colOf(cur.id);if(c?.st===st)my.col=my.col.filter(x=>x!==c);else if(c)c.st=st;else my.col.unshift({...snap(cur),st});keep();product()};
 const togFav=id=>{my.fav=isFav(id)?my.fav.filter(f=>f.id!==id):[snap(byId.get(id)),...my.fav];keep();list()};
-const A={fav:v=>{togFav(+v);product()},favGrid:v=>{togFav(+v);document.querySelector(`.hrt[data-v="${v}"]`)?.focus()},have:()=>setCol('have'),out:()=>setCol('out'),tab:v=>{tab=v;myView()},my:()=>{myView();$('dlg').scrollTop=0},toCarts:()=>{tab='carts';myView()},
+const A={mine:()=>{tab='col';myView();$('dlg').scrollTop=0},adv:()=>{talk=[];advView();$('dlg').scrollTop=0},ask:()=>ask($('ask').value),hint:v=>ask(v),advAdd:v=>{const[id,m]=v.split('|').map(Number),h=cart.find(c=>c.id===id&&c.ml===m);h?h.q++:cart.push({id,ml:m,q:1});save();naming=false;cartView();$('dlg').scrollTop=0},
+ fav:v=>{togFav(+v);product()},favGrid:v=>{togFav(+v);document.querySelector(`.hrt[data-v="${v}"]`)?.focus()},have:()=>setCol('have'),out:()=>setCol('out'),tab:v=>{tab=v;myView()},my:()=>{tab='fav';myView();$('dlg').scrollTop=0},toCarts:()=>{tab='carts';myView()},
  favDel:v=>{my.fav.splice(v,1);keep();list();myView()},colSet:v=>{const c=my.col[v];c.st=c.st==='have'?'out':'have';keep();myView()},colDel:v=>{my.col.splice(v,1);keep();myView()},
  own:()=>{const t=$('own').value.trim();if(!t)return $('own').focus();const p=P.find(p=>[p.name,p.brand+' '+p.name,p.name+' '+p.brand].some(n=>n.toLowerCase()===t.toLowerCase()));if(p&&colOf(p.id))colOf(p.id).st='have';else my.col.unshift({...(p?snap(p):{id:null,name:t,brand:''}),st:'have'});keep();myView()},
  naming:()=>{naming=true;cartView();$('cname').focus()},
- cartKeep:()=>{const n=$('cname').value.trim()||'Корзина от '+new Date().toLocaleDateString('ru-RU');my.carts.unshift({name:n,at:Date.now(),loc:loc?.z||null,items:lines().map(l=>({id:l.id,ml:l.ml,q:l.q,name:l.p.name}))});keep();naming=false;note=kept?`Корзина «${n}» сохранена в разделе «Моё».`:'Телефон не дал сохранить корзину.';cartView();note='';$('dlg').scrollTop=0},
+ cartKeep:()=>{const n=$('cname').value.trim()||'Корзина от '+new Date().toLocaleDateString('ru-RU');my.carts.unshift({name:n,at:Date.now(),loc:loc?.z||null,items:lines().map(l=>({id:l.id,ml:l.ml,q:l.q,name:l.p.name}))});keep();naming=false;note=kept?`Корзина «${n}» сохранена в «Моей коллекции».`:'Телефон не дал сохранить корзину.';cartView();note='';$('dlg').scrollTop=0},
  cartDel:v=>{my.carts.splice(v,1);keep();myView()},
  cartLoad:v=>{const c=my.carts[v],ok=c.items.filter(x=>byId.get(x.id)?.stock&&byId.get(x.id).sizes.some(z=>z.ml===x.ml)),no=c.items.filter(x=>!ok.includes(x));if(!ok.length){note='Из этой корзины сейчас ничего нет в наличии.'}else{cart=ok.map(x=>({id:x.id,ml:x.ml,q:x.q}));loc=LOCKERS.find(l=>l.z===c.loc)||loc;save();note=`Открыта корзина «${c.name}». Цены сегодняшние.`+(no.length?' Сейчас недоступно: '+no.map(x=>x.name).join(', ')+'.':'')}cartView();note='';$('dlg').scrollTop=0},
  close:()=>$('dlg').close(),open:v=>{cur=byId.get(+v);ml=cur.sizes[0].ml;product();$('dlg').scrollTop=0},ml:v=>{ml=+v;product()},
@@ -102,9 +110,10 @@ const A={fav:v=>{togFav(+v);product()},favGrid:v=>{togFav(+v);document.querySele
  nolink:v=>$('msg').textContent=`Ссылку на ваш ${v} добавим, когда вы её пришлёте.`,
  share:async()=>{const f=new File([blob],'shpritz-order.png',{type:'image/png'});try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]})}catch(e){if(e?.name!=='AbortError')$('msg').textContent='Этот браузер не умеет делиться картинкой. Удерживайте картинку, чтобы сохранить, или сделайте скриншот.'}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v);else if(e.target===$('dlg'))$('dlg').close()});
-$('openCart').onclick=$('fab').onclick=()=>{naming=false;cartView()};$('openMy').onclick=A.my;$('box').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cname')A.cartKeep();else if(e.key==='Enter'&&e.target.id==='own')A.own()});$('sort').onchange=list;$('openQ').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('openQ').setAttribute('aria-expanded',!h);h?(q=$('q').value='',list()):$('q').focus()};$('openF').onclick=filters;
+$('openCart').onclick=$('fab').onclick=()=>{naming=false;cartView()};$('openMy').onclick=A.my;$('box').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ask')ask(e.target.value);else if(e.key==='Enter'&&e.target.id==='cname')A.cartKeep();else if(e.key==='Enter'&&e.target.id==='own')A.own()});$('sort').onchange=list;$('openQ').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('openQ').setAttribute('aria-expanded',!h);h?(q=$('q').value='',list()):$('q').focus()};$('openF').onclick=filters;
 $('q').oninput=e=>{q=e.target.value;list()};
 $('box').addEventListener('input',e=>{const t=e.target;if(t.id==='zip'){zip=t.value;findLock()}else if(t.id==='fmax'){F.max=+t.value;$('mx').textContent=eur(F.max)}else if(t.id==='fml')F.ml=t.value;else if(t.id==='fperf')F.perf=t.value;
  if(/^f(max|ml|perf)$/.test(t.id)){list();$('fgo').textContent='Показать: '+found().length}});
 save();list();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+keep();
