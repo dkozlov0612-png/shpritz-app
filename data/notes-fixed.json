@@ -302,5 +302,309 @@
 "древесные ноты": {
 "lv": "koksnes notis",
 "en": "woody notes"
+},
+"кумарин": {
+"lv": "kumarīns",
+"en": "coumarin"
+},
+"гедион": {
+"lv": "hedions",
+"en": "hedione"
+},
+"клубника": {
+"lv": "zemene",
+"en": "strawberry"
+},
+"можжевельник": {
+"lv": "kadiķis",
+"en": "juniper"
+},
+"пудровые ноты": {
+"lv": "pūdera notis",
+"en": "powdery notes"
+},
+"кашемировое дерево": {
+"lv": "kašmirkoks",
+"en": "cashmere wood"
+},
+"гардения": {
+"lv": "gardēnija",
+"en": "gardenia"
+},
+"апельсиновый цвет": {
+"lv": "apelsīnziedi",
+"en": "orange blossom"
+},
+"смородина": {
+"lv": "jāņogas",
+"en": "currant"
+},
+"цветочные ноты": {
+"lv": "ziedu notis",
+"en": "floral notes"
+},
+"акигалавуд": {
+"lv": "akigalawood",
+"en": "akigalawood"
+},
+"амброксан": {
+"lv": "ambroksāns",
+"en": "ambroxan"
+},
+"пихтовый бальзам": {
+"lv": "baltegles balzams",
+"en": "fir balsam"
+},
+"орех": {
+"lv": "rieksti",
+"en": "nuts"
+},
+"пралине": {
+"lv": "pralinē",
+"en": "praline"
+},
+"дыня": {
+"lv": "melone",
+"en": "melon"
+},
+"озоновые ноты": {
+"lv": "ozona notis",
+"en": "ozonic notes"
+},
+"фруктовые ноты": {
+"lv": "augļu notis",
+"en": "fruity notes"
+},
+"тиаре": {
+"lv": "tiare",
+"en": "tiare"
+},
+"сахар": {
+"lv": "cukurs",
+"en": "sugar"
+},
+"помело": {
+"lv": "pomelo",
+"en": "pomelo"
+},
+"юдзу": {
+"lv": "juzu",
+"en": "yuzu"
+},
+"гальбанум": {
+"lv": "galbāns",
+"en": "galbanum"
+},
+"манго": {
+"lv": "mango",
+"en": "mango"
+},
+"солнечные ноты": {
+"lv": "saules notis",
+"en": "solar notes"
+},
+"альдегиды": {
+"lv": "aldehīdi",
+"en": "aldehydes"
+},
+"кориандр": {
+"lv": "koriandrs",
+"en": "coriander"
+},
+"молочные ноты": {
+"lv": "piena notis",
+"en": "milky notes"
+},
+"цитрусы": {
+"lv": "citrusi",
+"en": "citrus"
+},
+"перуанский бальзам": {
+"lv": "Peru balzams",
+"en": "Peru balsam"
+},
+"орхидея": {
+"lv": "orhideja",
+"en": "orchid"
+},
+"цветок «королева ночи»": {
+"lv": "“nakts karalienes” zieds",
+"en": "queen of the night flower"
+},
+"чабрец": {
+"lv": "timiāns",
+"en": "thyme"
+},
+"цикламен": {
+"lv": "ciklamena",
+"en": "cyclamen"
+},
+"маракуйя": {
+"lv": "marakuja",
+"en": "passion fruit"
+},
+"бессмертник": {
+"lv": "salmene",
+"en": "immortelle"
+},
+"пряности": {
+"lv": "garšvielas",
+"en": "spices"
+},
+"абрикос": {
+"lv": "aprikoze",
+"en": "apricot"
+},
+"элеми": {
+"lv": "elemi",
+"en": "elemi"
+},
+"нарцисс": {
+"lv": "narcise",
+"en": "narcissus"
+},
+"гелиотроп": {
+"lv": "heliotrops",
+"en": "heliotrope"
+},
+"коньяк": {
+"lv": "konjaks",
+"en": "cognac"
+},
+"кола": {
+"lv": "kola",
+"en": "cola"
+},
+"минеральные ноты": {
+"lv": "minerālu notis",
+"en": "mineral notes"
+},
+"розовая вода": {
+"lv": "rožūdens",
+"en": "rose water"
+},
+"франжипани": {
+"lv": "frangipani",
+"en": "frangipani"
+},
+"цибетин": {
+"lv": "civetīns",
+"en": "civet"
+},
+"розмарин": {
+"lv": "rozmarīns",
+"en": "rosemary"
+},
+"амбервуд": {
+"lv": "amberwood",
+"en": "amberwood"
+},
+"эвкалипт": {
+"lv": "eikalipts",
+"en": "eucalyptus"
+},
+"ангелика": {
+"lv": "eņģeļsakne",
+"en": "angelica"
+},
+"зелёные ноты": {
+"lv": "zaļās notis",
+"en": "green notes"
+},
+"жимолость": {
+"lv": "sausserdis",
+"en": "honeysuckle"
+},
+"дрок": {
+"lv": "irbulene",
+"en": "broom"
+},
+"базилик": {
+"lv": "baziliks",
+"en": "basil"
+},
+"папирус": {
+"lv": "papiruss",
+"en": "papyrus"
+},
+"каштан": {
+"lv": "kastanis",
+"en": "chestnut"
+},
+"соль": {
+"lv": "sāls",
+"en": "salt"
+},
+"анис": {
+"lv": "anīss",
+"en": "anise"
+},
+"шалфей": {
+"lv": "salvija",
+"en": "sage"
+},
+"мускатный шалфей": {
+"lv": "muskata salvija",
+"en": "clary sage"
+},
+"мускатный орех": {
+"lv": "muskatrieksts",
+"en": "nutmeg"
+},
+"амбретта": {
+"lv": "ambrete",
+"en": "ambrette"
+},
+"османтус": {
+"lv": "osmants",
+"en": "osmanthus"
+},
+"личи": {
+"lv": "ličī",
+"en": "lychee"
+},
+"ананас": {
+"lv": "ananass",
+"en": "pineapple"
+},
+"петитгрейн": {
+"lv": "petitgrain",
+"en": "petitgrain"
+},
+"гваяк": {
+"lv": "gvajaks",
+"en": "guaiac"
+},
+"ревень": {
+"lv": "rabarbers",
+"en": "rhubarb"
+},
+"мате": {
+"lv": "mate",
+"en": "mate"
+},
+"нагармота": {
+"lv": "nagarmota",
+"en": "nagarmotha"
+},
+"кунжут": {
+"lv": "sezams",
+"en": "sesame"
+},
+"дым": {
+"lv": "dūmi",
+"en": "smoke"
+},
+"фрезия": {
+"lv": "frēzija",
+"en": "freesia"
+},
+"береза": {
+"lv": "bērzs",
+"en": "birch"
+},
+"морская вода": {
+"lv": "jūras ūdens",
+"en": "sea water"
 }
 }

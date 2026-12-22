@@ -1,5 +1,5 @@
 // Забирает новые посты у Telegram-бота, список пакоматов Omniva и бренды с сайта.
-import fs from 'node:fs';import {parsePost} from '../public/parse.js';import {summary,wishes} from './report.mjs';
+import fs from 'node:fs';import {build} from './catalog.mjs';import {summary,wishes} from './report.mjs';
 const TOKEN=process.env.BOT_TOKEN,TG=process.env.TG_API||'https://api.telegram.org',CHANNEL=(process.env.CHANNEL||'shpritzlv').toLowerCase();
 const OMNIVA=process.env.OMNIVA_URL||'https://www.omniva.ee/locations.json',SITE=process.env.SITE_URL||'https://shpritz.lv';
 const J=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -63,16 +63,15 @@ if(TOKEN){
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');
 // Перевод описаний и нот на латышский и английский. Не вышло: остаётся русский, повторим в следующий раз
-const translate=async cat=>{const URL_=process.env.TR_API||'https://translate.googleapis.com',notes=J('public/data/notes.json',{}),fixed=J('data/notes-fixed.json',{});let left=120,err=0;
+const translate=async cat=>{const URL_=process.env.TR_API||'https://translate.googleapis.com',notes=J('public/data/notes.json',{}),fixed=J('data/notes-fixed.json',{});let left=700,err=0;
  const one=async(t,to)=>{if(left<=0||err>2)return null;left--;try{const r=await fetch(`${URL_}/translate_a/single?client=gtx&sl=ru&tl=${to}&dt=t`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({q:t}),signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;await new Promise(r=>setTimeout(r,process.env.TR_API?0:300));return(await r.json())[0].map(x=>x[0]).join('').trim()||null}catch{err++;return null}};
  for(const[k,v]of Object.entries(fixed))notes[k]=v;
- for(const x of cat){const s=state.posts[x.id];if(s.trOf!==x.desc){s.tr={};s.trOf=x.desc}
+ state.trc??={};for(const p of Object.values(state.posts)){delete p.tr;delete p.trOf}
+ for(const x of cat){const s=state.trc[x.id]??={};if(s.trOf!==x.desc){s.tr={};s.trOf=x.desc}
   for(const to of['lv','en']){if(x.desc&&!s.tr[to]){const v=/[а-яё]/i.test(x.desc)?await one(x.desc,to):x.desc;if(v)s.tr[to]=v}
    for(const n of x.byLevel.flat()){const k=n.toLowerCase();if(!/[а-яё]/.test(k))continue;if(!notes[k]?.[to]){const v=await one(n,to);if(v)(notes[k]??={})[to]=v.toLowerCase()}}}
   x.tr=s.tr}
  W('public/data/notes.json',notes);if(err)console.log('Переводы: часть не удалась, повторим позже')};
-const cat=[],review=[];
-for(const[id,p]of Object.entries(state.posts)){const x=parsePost(p.text,brands);if(!x.sizes.length)continue; // не товар
- cat.push({id:+id,date:+id,photo:p.photo,...x});if(!x.brand)review.push({id:+id,первая_строка:x.name})}
-await translate(cat);cat.sort((a,b)=>b.date-a.date);W('public/data/catalog.json',cat);W('data/review.json',review);W('data/state.json',state);
-console.log(`Товаров: ${cat.length}, без бренда: ${review.length}`);
+const {cat,review}=build(state.posts,brands,J('data/overrides.json',{}));
+await translate(cat);W('public/data/catalog.json',cat);W('data/review.json',review);W('data/state.json',state);
+console.log(`Товаров: ${cat.length}, на проверку: ${review.length}, с переводом: ${cat.filter(x=>x.tr?.lv&&x.tr?.en).length}`);

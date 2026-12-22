@@ -34,6 +34,9 @@ jobs:
           IMPORT: ${{ inputs.import }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TOKEN: ${{ steps.auth.outputs.access_token }}
+      - name: Лёгкие фото для каталога
+        continue-on-error: true
+        run: npm i --no-save --silent sharp@0.33.5 && node tools/thumbs.mjs
       - name: Сохранить данные
         run: |
           git config user.name shpritz-bot
