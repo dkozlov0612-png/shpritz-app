@@ -23,6 +23,10 @@ if(TOKEN){
  const photo=async(m,id)=>{const s=(m.photo||[]).filter(p=>p.width<=1000).at(-1)||m.photo?.[0];if(!s)return null;
   const f=await api('getFile',{file_id:s.file_id});let r;try{r=await get(`${TG}/file/bot${TOKEN}/${f.file_path}`)}catch{throw Error('Фото не скачалось')}
   const n=`${id}-${s.file_unique_id}.jpg`;fs.mkdirSync('public/photos',{recursive:true});fs.writeFileSync('public/photos/'+n,Buffer.from(await r.arrayBuffer()));return n};
+ // видео-пост: чёткий кадр из видео, а если не вышло, заставка
+ const frame=async(v,id)=>{if(v.file_size<19e6)try{const ff=(await import('ffmpeg-static')).default,{execFileSync}=await import('node:child_process'),f=await api('getFile',{file_id:v.file_id}),r=await get(`${TG}/file/bot${TOKEN}/${f.file_path}`),n=`${id}-video.jpg`;
+   fs.mkdirSync('public/photos',{recursive:true});fs.writeFileSync('/tmp/v.mp4',Buffer.from(await r.arrayBuffer()));execFileSync(ff,['-y','-loglevel','error','-ss',String((v.duration||6)*.3),'-i','/tmp/v.mp4','-frames:v','1','-q:v','3','public/photos/'+n]);if(fs.existsSync('public/photos/'+n))return n}catch{console.log('Кадр из видео не получился, пост',id)}
+  const ph=v.cover||(v.thumbnail&&[v.thumbnail]);return ph?photo({photo:ph},id):null};
  const take=async(m,id,date,edit,group)=>{const text=m.caption??m.text??'';
   // альбом: подпись только у одного фото
   if(group&&!text){const g=state.groups[group]??={};g.wait??=m;if(g.id&&state.posts[g.id]&&!state.posts[g.id].photo)state.posts[g.id].photo=await photo(m,g.id);return}
@@ -30,6 +34,7 @@ if(TOKEN){
   if(edit&&edit<(state.posts[id]?.edit||0))return;
   const prev=state.posts[id],p={text,date,edit:edit||date,photo:prev?.photo||null,uid:prev?.uid||null};
   const u=m.photo?.at(-1)?.file_unique_id;if(u&&u!==p.uid){const n=await photo(m,id);if(p.photo&&p.photo!==n)fs.rmSync('public/photos/'+p.photo,{force:true});p.photo=n;p.uid=u}
+  if(!p.photo&&m.video)p.photo=await frame(m.video,id).catch(()=>null);
   if(group){const g=state.groups[group]??={};g.id=id;if(!p.photo&&g.wait)p.photo=await photo(g.wait,id)}
   state.posts[id]=p};
  let n=0;for(;;){const ups=await api('getUpdates',{offset:state.offset,limit:100,timeout:0,allowed_updates:['message','channel_post','edited_channel_post']});if(!ups.length)break;
@@ -69,7 +74,7 @@ if(TOKEN){
       if(!m||n!==id&&(m.caption||m.text))continue;
       const v=m.video||m.animation||m.document,ph=m.photo||v?.cover||(v?.thumbnail&&[v.thumbnail]);
       console.log('ФОТО',id,'сообщение',n,Object.keys(m).filter(k=>['photo','video','animation','document','text'].includes(k)).join(),v?`${v.width}x${v.height} ${Math.round((v.file_size||0)/1e5)/10}МБ, обложка ${v.cover?.length||0}, миниатюра ${v.thumbnail?.width||0}`:'');
-      if(ph){try{state.posts[id].photo=await photo({photo:ph},id);got=n}catch{}if(got)break}}
+      if(ph){try{state.posts[id].photo=m.photo?await photo(m,id):await frame(v,id);got=n}catch{}if(got)break}}
      state.posts[id].looked=true;if(!got)console.log('ФОТО',id,'не найдено')}}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
