@@ -123,10 +123,8 @@ $('openCart').onclick=$('fab').onclick=()=>{naming=false;cartView()};$('openMy')
 $('q').oninput=e=>{q=e.target.value;list()};
 $('box').addEventListener('input',e=>{const t=e.target;if(t.id==='zip'){zip=t.value;findLock()}else if(t.id==='fmax'){F.max=+t.value;$('mx').textContent=eur(F.max)}else if(t.id==='fml')F.ml=t.value;else if(t.id==='fperf')F.perf=t.value;
  if(/^f(max|ml|perf)$/.test(t.id)){list();$('fgo').textContent='Показать: '+found().length}});
-// Языки и страницы магазина, как на сайте
+// Языки
 $('langs').innerHTML=LANGS.map(l=>`<button class="tab cap" data-a="lang" data-v="${l}" aria-pressed="${l===lang}" data-raw>${l}</button>`).join('');
-const S='https://shpritz.lv/',U={ru:['ru/kontakty/','ru/usloviya-ispolzovaniya/','ru/politika-vozvrata/','ru/politika-konfidencialnosti/'],lv:['lv/contact-2/','lv/lietosanas-noteikumi/','lv/refund_returns/','lv/privacy-policy-2/'],en:['en/contact-en/','en/terms-of-use/','en/returns-policy/','en/privacy-policy-en/']}[lang];
-$('legal').innerHTML=['Контакты','Условия','Возврат','Конфиденциальность'].map((t,i)=>`<a href="${S+U[i]}" target="_blank" rel="noopener">${tr(t)}</a>`).join('');
 save();list();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 keep();sendWishes();
