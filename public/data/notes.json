@@ -302,5 +302,177 @@
  "древесные ноты": {
   "lv": "koksnes notis",
   "en": "woody notes"
+ },
+ "ананас": {
+  "lv": "ananāsu",
+  "en": "pineapple"
+ },
+ "гуанабана": {
+  "lv": "guanabana",
+  "en": "guanabana"
+ },
+ "таифская роза": {
+  "lv": "taifa roze",
+  "en": "taif rose"
+ },
+ "мате": {
+  "lv": "biedrs",
+  "en": "mate"
+ },
+ "камбоджийский уд": {
+  "lv": "kambodžas ūds",
+  "en": "cambodian oud"
+ },
+ "османтус": {
+  "lv": "osmanthus",
+  "en": "osmanthus"
+ },
+ "белый чай": {
+  "lv": "baltā tēja",
+  "en": "white tea"
+ },
+ "цветок апельсина": {
+  "lv": "apelsīna zieds",
+  "en": "orange blossom"
+ },
+ "кашмеран": {
+  "lv": "kašmerānis",
+  "en": "cashmeran"
+ },
+ "черная смородина": {
+  "lv": "upenes",
+  "en": "black currant"
+ },
+ "марокканский жасмин": {
+  "lv": "marokas jasmīns",
+  "en": "moroccan jasmine"
+ },
+ "береза": {
+  "lv": "bērzs",
+  "en": "birch"
+ },
+ "мускатный шалфей": {
+  "lv": "māla salvija",
+  "en": "clary sage"
+ },
+ "черная роза": {
+  "lv": "melnā roze",
+  "en": "black rose"
+ },
+ "австралийский сандал": {
+  "lv": "austrālijas sandalkoks",
+  "en": "australian sandalwood"
+ },
+ "саподилла": {
+  "lv": "sapodilla",
+  "en": "sapodilla"
+ },
+ "амбретта": {
+  "lv": "ambrette",
+  "en": "ambrette"
+ },
+ "петитгрейн": {
+  "lv": "petitgrain",
+  "en": "petitgrain"
+ },
+ "танжерин": {
+  "lv": "mandarīns",
+  "en": "tangerine"
+ },
+ "дым": {
+  "lv": "smēķēt",
+  "en": "smoke"
+ },
+ "земляная нота": {
+  "lv": "zemes nots",
+  "en": "earthy note"
+ },
+ "специи": {
+  "lv": "garšvielas",
+  "en": "spices"
+ },
+ "светлая древесина": {
+  "lv": "gaišs koks",
+  "en": "light wood"
+ },
+ "итальянский мандарин": {
+  "lv": "itāļu mandarīns",
+  "en": "italian mandarin"
+ },
+ "жасмин самбак": {
+  "lv": "jasmīns sambaks",
+  "en": "jasmine sambac"
+ },
+ "давана": {
+  "lv": "davana",
+  "en": "davana"
+ },
+ "майская роза": {
+  "lv": "maija roze",
+  "en": "may rose"
+ },
+ "нагармота": {
+  "lv": "nagarmota",
+  "en": "nagarmotha"
+ },
+ "сочный кровавый апельсин": {
+  "lv": "sulīgs asins apelsīns",
+  "en": "juicy blood orange"
+ },
+ "цедрат": {
+  "lv": "cedrāts",
+  "en": "cedrate"
+ },
+ "зелёный бергамот": {
+  "lv": "zaļā bergamote",
+  "en": "green bergamot"
+ },
+ "горький апельсин": {
+  "lv": "rūgtais apelsīns",
+  "en": "bitter orange"
+ },
+ "сочный ананас": {
+  "lv": "sulīgs ananāss",
+  "en": "juicy pineapple"
+ },
+ "лесной орех": {
+  "lv": "lazdu rieksts",
+  "en": "hazelnut"
+ },
+ "кунжут": {
+  "lv": "sezams",
+  "en": "sesame"
+ },
+ "фрезия": {
+  "lv": "frēzija",
+  "en": "freesia"
+ },
+ "гваяк": {
+  "lv": "gvajaka",
+  "en": "guaiac"
+ },
+ "личи": {
+  "lv": "ličī",
+  "en": "lychee"
+ },
+ "ревень": {
+  "lv": "rabarberi",
+  "en": "rhubarb"
+ },
+ "мускатный орех": {
+  "lv": "muskatrieksts",
+  "en": "nutmeg"
+ },
+ "турецкая роза": {
+  "lv": "turcijas roze",
+  "en": "turkish rose"
+ },
+ "петалия (аромат пиона": {
+  "lv": "petalia (peonijas aromāts)",
+  "en": "petalia (peony scent)"
+ },
+ "розы)": {
+  "lv": "rozes)",
+  "en": "roses)"
  }
 }
