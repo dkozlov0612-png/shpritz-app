@@ -1,0 +1,39 @@
+name: Обновить приложение
+on:
+  push: {branches: [main]}
+  schedule: [{cron: '11,41 * * * *'}]
+  workflow_dispatch:
+permissions: {contents: write, id-token: write}
+concurrency: {group: app, cancel-in-progress: false}
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Забрать посты и пакоматы
+        run: node tools/sync.mjs
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      - name: Сохранить данные
+        run: |
+          git config user.name shpritz-bot
+          git config user.email bot@users.noreply.github.com
+          git add -A data public
+          git diff --cached --quiet || { git commit -qm "Данные обновлены"; git pull -q --rebase origin main; git push -q; }
+      - id: auth
+        if: vars.WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: gh-deploy@shpritz-app.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: Выложить
+        if: vars.WIF_PROVIDER != ''
+        run: node tools/deploy.mjs
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
