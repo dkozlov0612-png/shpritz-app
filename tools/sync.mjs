@@ -17,7 +17,7 @@ if(Date.now()-state.daily>864e5||LANDS.some(c=>!fs.existsSync(`public/data/locke
   if(l.length<20)throw Error(c+': получено всего '+l.length);fs.writeFileSync(`public/data/lockers-${c.toLowerCase()}.json`,JSON.stringify(l).replaceAll('},{','},\n{')+'\n');console.log('Пакоматов',c+':',l.length)}}catch(e){ok=false;console.log('Пакоматы не обновлены:',e.message)}
  if(ok)state.daily=Date.now()}
 if(TOKEN){
- const api=async(m,b)=>{let r;try{r=await(await fetch(`${TG}/bot${TOKEN}/${m}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(40000)})).json()}catch{throw Error('Telegram не ответил на '+m)}
+ const api=async(m,b)=>{let r;try{r=await(await fetch(`${TG}/bot${TOKEN}/${m}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,_try:undefined,_net:undefined}),signal:AbortSignal.timeout(20000)})).json()}catch{if((b._net||0)<4){await new Promise(z=>setTimeout(z,3000*((b._net||0)+1)));return api(m,{...b,_net:(b._net||0)+1})}throw Error('Telegram не ответил на '+m)}
   if(!r.ok&&r.parameters?.retry_after&&(b._try||0)<4){await new Promise(z=>setTimeout(z,(r.parameters.retry_after+1)*1000));return api(m,{...b,_try:(b._try||0)+1})}
   if(!r.ok)throw Error(`Telegram ${m}: ${r.description}`);return r.result};
  const photo=async(m,id)=>{const s=(m.photo||[]).filter(p=>p.width<=1000).at(-1)||m.photo?.[0];if(!s)return null;
