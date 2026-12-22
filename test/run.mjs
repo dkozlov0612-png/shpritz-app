@@ -1,5 +1,5 @@
 import http from 'node:http';import fs from 'node:fs';import {execFileSync,spawn} from 'node:child_process';import assert from 'node:assert';
-const dir=fs.mkdtempSync('/tmp/shp-');fs.cpSync('.',dir,{recursive:true,filter:f=>!f.includes('.git/')});process.chdir(dir);
+const dir=fs.mkdtempSync('/tmp/shp-');fs.cpSync('.',dir,{recursive:true,filter:f=>!f.includes('.git/')});process.chdir(dir);fs.rmSync('data/state.json',{force:true});
 const post=fs.readFileSync('test/post.txt','utf8'),ch={username:'shpritzlv',type:'channel'},ph=u=>[{file_id:u,file_unique_id:u,width:800,height:800}];
 let q=[{update_id:1,channel_post:{message_id:10,date:100,chat:ch,caption:post,photo:ph('a')}},
 {update_id:2,message:{message_id:5,date:300,chat:{type:'private'},forward_origin:{type:'channel',chat:ch,message_id:7,date:50},caption:'Rose Test | Maison X\nВерхние ноты: лимон, мята\nНоты сердца: роза\nБазовые ноты: уд и ваниль.\n2 мл – 7,50 €',photo:ph('b')}},
