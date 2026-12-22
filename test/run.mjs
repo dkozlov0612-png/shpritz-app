@@ -13,7 +13,7 @@ const om=Array.from({length:30},(_,i)=>({ZIP:'9'+i,NAME:'Rīgas pakomāts '+i,TY
 const up={};let released=0;
 const s=http.createServer(async(r,w)=>{let b=[];for await(const c of r)b.push(c);b=Buffer.concat(b);const j=o=>w.end(JSON.stringify(o)),u=r.url;
  if(u.endsWith('/getUpdates'))return j({ok:true,result:q.filter(x=>x.update_id>=JSON.parse(b).offset)});
- if(u.endsWith('/getChatAdministrators'))return j({ok:true,result:[{user:{id:9,is_bot:true}},{user:{id:3}},{user:{id:1}}]});if(u.endsWith('/sendChatAction'))return j(JSON.parse(b).chat_id===1?{ok:true,result:true}:{ok:false,description:'chat not found'});
+ if(u.endsWith('/getMe'))return j({ok:true,result:{id:9,username:'t'}});if(u.endsWith('/getChatAdministrators'))return j({ok:true,result:[{user:{id:9,is_bot:true}},{user:{id:3}},{user:{id:1}}]});if(u.endsWith('/sendChatAction'))return j(JSON.parse(b).chat_id===1?{ok:true,result:true}:{ok:false,description:'chat not found'});
  if(u.endsWith('/deleteMessage')){deleted++;return j({ok:true,result:true})}
  if(u.endsWith('/forwardMessage')){const i=JSON.parse(b).message_id;if(i===3&&!flood){flood=1;return j({ok:false,description:'Too Many',parameters:{retry_after:.01}})}return j(i===3?{ok:true,result:{message_id:900,date:400,chat:{id:1},forward_origin:{type:'channel',chat:ch,message_id:3,date:30},caption:'Old One | Maison X\n5ml - 13€',photo:ph('z')}}:{ok:false,description:'message to forward not found'})}
  if(u.endsWith('/getChatMember'))return j({ok:true,result:{status:JSON.parse(b).user_id===1?'creator':'member'}});if(u.endsWith('/sendMessage')){sent.push(JSON.parse(b));return j({ok:true,result:{}})}

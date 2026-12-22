@@ -45,7 +45,9 @@ if(TOKEN){
    state.offset=u.update_id+1}}
  // Разовый импорт старых постов: бот-администратор пересылает каждый пост в личный чат администратора, читает его и сразу удаляет
  if(process.env.IMPORT==='1'||!state.imported){
-  let to=null;for(const a of await api('getChatAdministrators',{chat_id:'@'+CHANNEL})){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch{}}
+  let to=null;const adm=await api('getChatAdministrators',{chat_id:'@'+CHANNEL}),me=await api('getMe',{});
+  console.log(`ИМПОРТ: бот @${me.username}, администраторов-людей: ${adm.filter(a=>!a.user.is_bot).length}, бот среди администраторов: ${adm.some(a=>a.user.id===me.id)}`);
+  for(const a of adm){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch(e){console.log('ИМПОРТ: администратор недоступен:',e.message)}}
   if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
   else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
    while(miss<400&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
