@@ -1,5 +1,5 @@
 // Забирает новые посты у Telegram-бота, список пакоматов Omniva и бренды с сайта.
-import fs from 'node:fs';import {parsePost} from '../public/parse.js';
+import fs from 'node:fs';import {parsePost} from '../public/parse.js';import {summary,wishes} from './report.mjs';
 const TOKEN=process.env.BOT_TOKEN,TG=process.env.TG_API||'https://api.telegram.org',CHANNEL=(process.env.CHANNEL||'shpritzlv').toLowerCase();
 const OMNIVA=process.env.OMNIVA_URL||'https://www.omniva.ee/locations.json',SITE=process.env.SITE_URL||'https://shpritz.lv';
 const J=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -9,11 +9,12 @@ const state=J('data/state.json',{offset:0,posts:{},daily:0,groups:{}}),old=J('da
 state.groups??={};
 let brands=old;
 // раз в сутки: бренды и пакоматы; при ошибке остаются прежние
-if(Date.now()-state.daily>864e5){let ok=true;
+const LANDS=['LV','EE','LT'];
+if(Date.now()-state.daily>864e5||LANDS.some(c=>!fs.existsSync(`public/data/lockers-${c.toLowerCase()}.json`))){let ok=true;
  try{const b=[];for(let i=1;i<12;i++){const a=await(await get(`${SITE}/wp-json/wc/store/v1/products/brands?per_page=100&page=${i}`)).json();b.push(...a.map(x=>x.name.replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c)).replace(/&amp;/g,'&')));if(a.length<100)break}
   if(b.length){brands=[...new Set([...old,...b])].sort();W('data/brands.json',brands)}}catch(e){ok=false;console.log('Бренды не обновлены:',e.message)}
- try{const a=await(await get(OMNIVA)).json(),l=a.filter(x=>x.A0_NAME==='LV'&&String(x.TYPE)==='0').map(x=>({z:x.ZIP,n:x.NAME,a:[x.A5_NAME,x.A7_NAME].filter(s=>s&&s!=='NULL').join(' ')||x.A2_NAME||'',c:[x.A1_NAME,x.A2_NAME,x.A3_NAME].filter(s=>s&&s!=='NULL').join(', '),x:+x.X_COORDINATE,y:+x.Y_COORDINATE}));
-  if(l.length<20)throw Error('получено всего '+l.length);W('public/data/lockers.json',l);console.log('Пакоматов:',l.length)}catch(e){ok=false;console.log('Пакоматы не обновлены:',e.message)}
+ try{const a=await(await get(OMNIVA)).json();for(const c of LANDS){const l=a.filter(x=>x.A0_NAME===c&&String(x.TYPE)==='0').map(x=>({z:x.ZIP,n:x.NAME,a:[x.A5_NAME,x.A7_NAME].filter(s=>s&&s!=='NULL').join(' ')||x.A2_NAME||'',c:[x.A1_NAME,x.A2_NAME,x.A3_NAME].filter(s=>s&&s!=='NULL').join(', '),x:+x.X_COORDINATE,y:+x.Y_COORDINATE}));
+  if(l.length<20)throw Error(c+': получено всего '+l.length);fs.writeFileSync(`public/data/lockers-${c.toLowerCase()}.json`,JSON.stringify(l).replaceAll('},{','},\n{')+'\n');console.log('Пакоматов',c+':',l.length)}}catch(e){ok=false;console.log('Пакоматы не обновлены:',e.message)}
  if(ok)state.daily=Date.now()}
 if(TOKEN){
  const api=async(m,b)=>{let r;try{r=await(await fetch(`${TG}/bot${TOKEN}/${m}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(40000)})).json()}catch{throw Error('Telegram не ответил на '+m)}
@@ -35,12 +36,26 @@ if(TOKEN){
    if(c&&c.chat.username?.toLowerCase()===CHANNEL){await take(c,c.message_id,c.date,c.edit_date,c.media_group_id);n++}
    // старые посты: пересланы боту в личку, принимаются только из нашего канала
    else if(m?.forward_origin?.type==='channel'&&m.forward_origin.chat.username?.toLowerCase()===CHANNEL){const o=m.forward_origin;await take(m,o.message_id,o.date,m.date,m.media_group_id);n++}
+   // сводка: только администраторам канала
+   else if(m?.chat?.type==='private'&&/^\/?(отч[её]т|report|сводка)/i.test((m.text||'').trim())){try{
+     const a=await api('getChatMember',{chat_id:'@'+CHANNEL,user_id:m.from.id});
+     if(['creator','administrator'].includes(a.status)){let t;try{t=summary(await wishes(process.env.TOKEN),J('public/data/catalog.json',[]))}catch{t='Сводка пока недоступна: база ещё не подключена.'}
+      await api('sendMessage',{chat_id:m.chat.id,text:t.slice(0,4000)})}}catch{console.log('Сводку отправить не удалось')}}
    state.offset=u.update_id+1}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');
+// Перевод описаний и нот на латышский и английский. Не вышло: остаётся русский, повторим в следующий раз
+const translate=async cat=>{const URL_=process.env.TR_API||'https://translate.googleapis.com',notes=J('public/data/notes.json',{}),fixed=J('data/notes-fixed.json',{});let left=120,err=0;
+ const one=async(t,to)=>{if(left<=0||err>2)return null;left--;try{const r=await fetch(`${URL_}/translate_a/single?client=gtx&sl=ru&tl=${to}&dt=t`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({q:t}),signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;await new Promise(r=>setTimeout(r,process.env.TR_API?0:300));return(await r.json())[0].map(x=>x[0]).join('').trim()||null}catch{err++;return null}};
+ for(const[k,v]of Object.entries(fixed))notes[k]=v;
+ for(const x of cat){const s=state.posts[x.id];if(s.trOf!==x.desc){s.tr={};s.trOf=x.desc}
+  for(const to of['lv','en']){if(x.desc&&!s.tr[to]){const v=/[а-яё]/i.test(x.desc)?await one(x.desc,to):x.desc;if(v)s.tr[to]=v}
+   for(const n of x.byLevel.flat()){const k=n.toLowerCase();if(!/[а-яё]/.test(k))continue;if(!notes[k]?.[to]){const v=await one(n,to);if(v)(notes[k]??={})[to]=v.toLowerCase()}}}
+  x.tr=s.tr}
+ W('public/data/notes.json',notes);if(err)console.log('Переводы: часть не удалась, повторим позже')};
 const cat=[],review=[];
 for(const[id,p]of Object.entries(state.posts)){const x=parsePost(p.text,brands);if(!x.sizes.length)continue; // не товар
  cat.push({id:+id,date:p.date,photo:p.photo,...x});if(!x.brand)review.push({id:+id,первая_строка:x.name})}
-cat.sort((a,b)=>b.date-a.date);W('public/data/catalog.json',cat);W('data/review.json',review);W('data/state.json',state);
+await translate(cat);cat.sort((a,b)=>b.date-a.date);W('public/data/catalog.json',cat);W('data/review.json',review);W('data/state.json',state);
 console.log(`Товаров: ${cat.length}, без бренда: ${review.length}`);
