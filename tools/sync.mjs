@@ -50,11 +50,13 @@ if(TOKEN){
   for(const a of adm){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch(e){console.log('ИМПОРТ: администратор недоступен:',e.message)}}
   if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
   else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
-   while(miss<400&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
-    if(m){miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
+   const lim=()=>got||state.importAt?600:+(process.env.SCAN||12000);
+   const pin=(await api('getChat',{chat_id:'@'+CHANNEL}).catch(()=>({}))).pinned_message;if(pin)console.log('ИМПОРТ: закреплён пост номер',pin.message_id);
+   while(miss<lim()&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
+    if(m){if(!got)console.log('ИМПОРТ: первый пост номер',id);miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
      await api('deleteMessage',{chat_id:to,message_id:m.message_id}).catch(()=>{});await new Promise(r=>setTimeout(r,pause))}
     id++}
-   state.importAt=miss>=400?0:id;if(miss>=400&&got)state.imported=true;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${miss>=400?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
+   const done=miss>=lim(),was=state.importAt;state.importAt=done?0:id;if(done&&(got||was))state.imported=true;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${done?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');

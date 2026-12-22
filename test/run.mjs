@@ -25,7 +25,7 @@ const s=http.createServer(async(r,w)=>{let b=[];for await(const c of r)b.push(c)
  if(u.startsWith('/up/')){up[u]=b;return w.end()}
  w.statusCode=404;w.end()});
 await new Promise(r=>s.listen(0,r));const B='http://localhost:'+s.address().port;
-let imp=false;const run=f=>new Promise((ok,no)=>{const p=spawn('node',[f],{env:{...process.env,BOT_TOKEN:'T',TG_API:B,OMNIVA_URL:B+'/om',SITE_URL:B,FH_API:B,FS_API:B,TR_API:B,PAUSE:'0',IMPORT:f.includes('sync')&&imp?'1':'',LIVE_URL:B,TOKEN:'x'},stdio:'inherit'});p.on('exit',c=>c?no(Error(f+' '+c)):ok())});
+let imp=false;const run=f=>new Promise((ok,no)=>{const p=spawn('node',[f],{env:{...process.env,BOT_TOKEN:'T',TG_API:B,OMNIVA_URL:B+'/om',SITE_URL:B,FH_API:B,FS_API:B,TR_API:B,PAUSE:'0',SCAN:'700',IMPORT:f.includes('sync')&&imp?'1':'',LIVE_URL:B,TOKEN:'x'},stdio:'inherit'});p.on('exit',c=>c?no(Error(f+' '+c)):ok())});
 await run('tools/sync.mjs');let c=JSON.parse(fs.readFileSync('public/data/catalog.json'));
 const by=i=>c.find(x=>x.id===i);assert.equal(c.length,3);
 assert.equal(by(10).brand,'Escentric Molecules');assert.equal(by(10).name,'Molecule 01 + Champaca');assert.equal(by(10).stock,false);assert.equal(by(10).sizes.length,5);assert.equal(by(10).photo,'10-a.jpg');
