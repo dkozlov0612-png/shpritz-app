@@ -59,6 +59,18 @@ if(TOKEN){
     if(tmp.length){await api('deleteMessages',{chat_id:to,message_ids:tmp}).catch(()=>console.log('ИМПОРТ: копия поста',id,'не удалилась'));await new Promise(r=>setTimeout(r,pause))}
     id++}
    const done=miss>=lim(),was=state.importAt;state.importAt=done?0:id;if(done&&(got||was))state.imported=true;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${done?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
+ // Товары без фото: смотрим сам пост (видео) и соседние сообщения без подписи. Каждый пост проверяем один раз
+ {const pre=build(state.posts,brands,J('data/overrides.json',{})).cat.filter(x=>!x.photo&&!state.posts[Math.floor(x.id)].looked).map(x=>Math.floor(x.id)).slice(0,20);
+  if(pre.length){let to=null;for(const a of await api('getChatAdministrators',{chat_id:'@'+CHANNEL})){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch{}}
+   if(to)for(const id of pre){let got='';for(const n of[id,id+1,id-1,id+2,id-2]){const tmp=[];let m=null;
+      if(n!==id&&state.posts[n])continue;
+      try{const c=await api('copyMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:n,disable_notification:true});tmp.push(c.message_id);m=await api('forwardMessage',{chat_id:to,from_chat_id:to,message_id:c.message_id,disable_notification:true});tmp.push(m.message_id)}catch{}
+      if(tmp.length)await api('deleteMessages',{chat_id:to,message_ids:tmp}).catch(()=>{});await new Promise(r=>setTimeout(r,+(process.env.PAUSE??1500)));
+      if(!m||n!==id&&(m.caption||m.text))continue;
+      const v=m.video||m.animation||m.document,ph=m.photo||v?.cover||(v?.thumbnail&&[v.thumbnail]);
+      console.log('ФОТО',id,'сообщение',n,Object.keys(m).filter(k=>['photo','video','animation','document','text'].includes(k)).join(),v?`${v.width}x${v.height} ${Math.round((v.file_size||0)/1e5)/10}МБ, обложка ${v.cover?.length||0}, миниатюра ${v.thumbnail?.width||0}`:'');
+      if(ph){try{state.posts[id].photo=await photo({photo:ph},id);got=n}catch{}if(got)break}}
+     state.posts[id].looked=true;if(!got)console.log('ФОТО',id,'не найдено')}}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');
