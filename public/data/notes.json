@@ -776,6 +776,79 @@
   "en": "cascalon"
  },
  "дуб": {
-  "lv": "ozols"
+  "lv": "ozols",
+  "en": "oak"
+ },
+ "сироп": {
+  "lv": "sīrups",
+  "en": "syrup"
+ },
+ "карамбола": {
+  "lv": "karambola",
+  "en": "carambola"
+ },
+ "иссоп": {
+  "lv": "izops",
+  "en": "hyssop"
+ },
+ "магония": {
+  "lv": "mahonia",
+  "en": "mahonia"
+ },
+ "мирт": {
+  "lv": "mirte",
+  "en": "myrtle"
+ },
+ "амбронова": {
+  "lv": "ambronova",
+  "en": "ambronova"
+ },
+ "красное вино": {
+  "lv": "sarkanvīns",
+  "en": "red wine"
+ },
+ "джин": {
+  "lv": "džins",
+  "en": "gin"
+ },
+ "драже": {
+  "lv": "dražeja",
+  "en": "dragee"
+ },
+ "кинза": {
+  "lv": "koriandrs",
+  "en": "cilantro"
+ },
+ "жареный кунжут": {
+  "lv": "grauzdēta sezama",
+  "en": "toasted sesame"
+ },
+ "ячмень": {
+  "lv": "miežu",
+  "en": "barley"
+ },
+ "джордживуд": {
+  "lv": "džordžvuds",
+  "en": "georgiewood"
+ },
+ "песчаная лилия": {
+  "lv": "smilšu lilija",
+  "en": "sand lily"
+ },
+ "салицилат": {
+  "lv": "salicilāts",
+  "en": "salicylate"
+ },
+ "мастика": {
+  "lv": "mastika",
+  "en": "mastic"
+ },
+ "толу бальзам": {
+  "lv": "tolu balzams",
+  "en": "tolu balm"
+ },
+ "амилсалицилат": {
+  "lv": "amilasalicilāts",
+  "en": "amyl salicylate"
  }
 }
