@@ -1,0 +1,1 @@
+{"name":"shpritz-app","version":"1.0.0","private":true,"type":"module","bin":{"shpritz-app":"tools/setup.sh"}}

@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Один раз в Cloud Shell: разрешает репозиторию выкладывать приложение, без ключей
 set -e
 P=shpritz-app; R=dkozlov0612-png/shpritz-app
