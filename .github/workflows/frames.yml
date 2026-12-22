@@ -1,0 +1,17 @@
+name: Кадры из видео
+on: {workflow_dispatch: }
+permissions: {contents: write}
+concurrency: {group: app, cancel-in-progress: false}
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: npm i --no-save --silent ffmpeg-static@5.2.0 && node tools/frames.mjs
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      - run: |
+          git config user.name shpritz-bot
+          git config user.email bot@users.noreply.github.com
+          git add data/frames && git commit -qm "Кадры на выбор [skip ci]" && git pull -q --rebase origin main && git push -q
