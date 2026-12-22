@@ -960,7 +960,8 @@
   "en": "licorice"
  },
  "кумин": {
-  "en": "cumin"
+  "en": "cumin",
+  "lv": "ķimenes"
  },
  "магониаль (mahonial)": {
   "lv": "mahonial",
@@ -991,6 +992,7 @@
   "en": "cotton flower"
  },
  "аромат постельного белья": {
-  "lv": "gultas veļas smarža"
+  "lv": "gultas veļas smarža",
+  "en": "bed linen scent"
  }
 }
