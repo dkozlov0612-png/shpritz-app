@@ -50,9 +50,9 @@ if(TOKEN){
   for(const a of adm){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch(e){console.log('ИМПОРТ: администратор недоступен:',e.message)}}
   if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
   else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
-   const lim=()=>got||state.importAt?600:+(process.env.SCAN||12000);
+   const lim=()=>got||state.importAt?600:+(process.env.SCAN||1500);
    const pin=(await api('getChat',{chat_id:'@'+CHANNEL}).catch(()=>({}))).pinned_message;if(pin)console.log('ИМПОРТ: закреплён пост номер',pin.message_id);
-   while(miss<lim()&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
+   while(miss<lim()&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/protected content/i.test(why)){console.log('ИМПОРТ: в канале включён запрет копирования, посты прочитать нельзя');break}if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
     if(m){if(!got)console.log('ИМПОРТ: первый пост номер',id);miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
      await api('deleteMessage',{chat_id:to,message_id:m.message_id}).catch(()=>{});await new Promise(r=>setTimeout(r,pause))}
     id++}
