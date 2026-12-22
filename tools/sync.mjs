@@ -44,7 +44,7 @@ if(TOKEN){
       await api('sendMessage',{chat_id:m.chat.id,text:t.slice(0,4000)})}}catch{console.log('Сводку отправить не удалось')}}
    state.offset=u.update_id+1}}
  // Разовый импорт старых постов: бот-администратор пересылает каждый пост в личный чат администратора, читает его и сразу удаляет
- if(process.env.IMPORT==='1'){
+ if(process.env.IMPORT==='1'||!state.imported){
   let to=null;for(const a of await api('getChatAdministrators',{chat_id:'@'+CHANNEL})){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch{}}
   if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
   else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
@@ -52,7 +52,7 @@ if(TOKEN){
     if(m){miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
      await api('deleteMessage',{chat_id:to,message_id:m.message_id}).catch(()=>{});await new Promise(r=>setTimeout(r,pause))}
     id++}
-   state.importAt=miss>=400?0:id;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${miss>=400?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
+   state.importAt=miss>=400?0:id;if(miss>=400&&got)state.imported=true;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${miss>=400?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');
