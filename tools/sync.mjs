@@ -18,6 +18,7 @@ if(Date.now()-state.daily>864e5||LANDS.some(c=>!fs.existsSync(`public/data/locke
  if(ok)state.daily=Date.now()}
 if(TOKEN){
  const api=async(m,b)=>{let r;try{r=await(await fetch(`${TG}/bot${TOKEN}/${m}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(40000)})).json()}catch{throw Error('Telegram не ответил на '+m)}
+  if(!r.ok&&r.parameters?.retry_after&&(b._try||0)<4){await new Promise(z=>setTimeout(z,(r.parameters.retry_after+1)*1000));return api(m,{...b,_try:(b._try||0)+1})}
   if(!r.ok)throw Error(`Telegram ${m}: ${r.description}`);return r.result};
  const photo=async(m,id)=>{const s=(m.photo||[]).filter(p=>p.width<=1000).at(-1)||m.photo?.[0];if(!s)return null;
   const f=await api('getFile',{file_id:s.file_id});let r;try{r=await get(`${TG}/file/bot${TOKEN}/${f.file_path}`)}catch{throw Error('Фото не скачалось')}
@@ -42,6 +43,16 @@ if(TOKEN){
      if(['creator','administrator'].includes(a.status)){let t;try{t=summary(await wishes(process.env.TOKEN),J('public/data/catalog.json',[]))}catch{t='Сводка пока недоступна: база ещё не подключена.'}
       await api('sendMessage',{chat_id:m.chat.id,text:t.slice(0,4000)})}}catch{console.log('Сводку отправить не удалось')}}
    state.offset=u.update_id+1}}
+ // Разовый импорт старых постов: бот-администратор пересылает каждый пост в личный чат администратора, читает его и сразу удаляет
+ if(process.env.IMPORT==='1'){
+  let to=null;for(const a of await api('getChatAdministrators',{chat_id:'@'+CHANNEL})){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch{}}
+  if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
+  else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
+   while(miss<400&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
+    if(m){miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
+     await api('deleteMessage',{chat_id:to,message_id:m.message_id}).catch(()=>{});await new Promise(r=>setTimeout(r,pause))}
+    id++}
+   state.importAt=miss>=400?0:id;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${miss>=400?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
  console.log('Обновлений от бота:',n)}
 else console.log('BOT_TOKEN не задан, посты пропущены');

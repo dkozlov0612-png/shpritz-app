@@ -8,11 +8,14 @@ let q=[{update_id:1,channel_post:{message_id:10,date:100,chat:ch,caption:post,ph
 {update_id:5,edited_channel_post:{message_id:10,date:100,edit_date:200,chat:ch,caption:post+'\nНет в наличии',photo:ph('a')}},
 {update_id:6,channel_post:{message_id:12,date:120,chat:ch,media_group_id:'g',photo:ph('c')}},
 {update_id:7,channel_post:{message_id:13,date:120,chat:ch,media_group_id:'g',caption:'Неизвестный Аромат\n1ml - 4€',photo:ph('d')}},
-{update_id:8,message:{message_id:9,from:{id:1},chat:{id:1,type:'private'},text:'Отчёт'}},{update_id:9,message:{message_id:10,from:{id:2},chat:{id:2,type:'private'},text:'отчет'}}];const sent=[];
+{update_id:8,message:{message_id:9,from:{id:1},chat:{id:1,type:'private'},text:'Отчёт'}},{update_id:9,message:{message_id:10,from:{id:2},chat:{id:2,type:'private'},text:'отчет'}}];const sent=[];let deleted=0,flood=0;
 const om=Array.from({length:30},(_,i)=>({ZIP:'9'+i,NAME:'Rīgas pakomāts '+i,TYPE:'0',A0_NAME:'LV',A1_NAME:'Rīga',A5_NAME:'Brīvības iela',A7_NAME:''+i,X_COORDINATE:''+(24.1+i/100),Y_COORDINATE:'56.95'})).flatMap(x=>['LV','EE','LT'].map(c=>({...x,A0_NAME:c})));
 const up={};let released=0;
 const s=http.createServer(async(r,w)=>{let b=[];for await(const c of r)b.push(c);b=Buffer.concat(b);const j=o=>w.end(JSON.stringify(o)),u=r.url;
  if(u.endsWith('/getUpdates'))return j({ok:true,result:q.filter(x=>x.update_id>=JSON.parse(b).offset)});
+ if(u.endsWith('/getChatAdministrators'))return j({ok:true,result:[{user:{id:9,is_bot:true}},{user:{id:3}},{user:{id:1}}]});if(u.endsWith('/sendChatAction'))return j(JSON.parse(b).chat_id===1?{ok:true,result:true}:{ok:false,description:'chat not found'});
+ if(u.endsWith('/deleteMessage')){deleted++;return j({ok:true,result:true})}
+ if(u.endsWith('/forwardMessage')){const i=JSON.parse(b).message_id;if(i===3&&!flood){flood=1;return j({ok:false,description:'Too Many',parameters:{retry_after:0}})}return j(i===3?{ok:true,result:{message_id:900,date:400,chat:{id:1},forward_origin:{type:'channel',chat:ch,message_id:3,date:30},caption:'Old One | Maison X\n5ml - 13€',photo:ph('z')}}:{ok:false,description:'message to forward not found'})}
  if(u.endsWith('/getChatMember'))return j({ok:true,result:{status:JSON.parse(b).user_id===1?'creator':'member'}});if(u.endsWith('/sendMessage')){sent.push(JSON.parse(b));return j({ok:true,result:{}})}
  if(u.includes('/documents/wishes'))return j({documents:['Chanel No 5','chanel no.5','Baccarat Rouge'].map(n=>({fields:{name:{stringValue:n}}}))});
  if(u.startsWith('/translate_a/'))return j([[['T:'+new URLSearchParams(b.toString()).get('q')]]]);
@@ -22,11 +25,11 @@ const s=http.createServer(async(r,w)=>{let b=[];for await(const c of r)b.push(c)
  if(u.startsWith('/up/')){up[u]=b;return w.end()}
  w.statusCode=404;w.end()});
 await new Promise(r=>s.listen(0,r));const B='http://localhost:'+s.address().port;
-const run=f=>new Promise((ok,no)=>{const p=spawn('node',[f],{env:{...process.env,BOT_TOKEN:'T',TG_API:B,OMNIVA_URL:B+'/om',SITE_URL:B,FH_API:B,FS_API:B,TR_API:B,LIVE_URL:B,TOKEN:'x'},stdio:'inherit'});p.on('exit',c=>c?no(Error(f+' '+c)):ok())});
+let imp=false;const run=f=>new Promise((ok,no)=>{const p=spawn('node',[f],{env:{...process.env,BOT_TOKEN:'T',TG_API:B,OMNIVA_URL:B+'/om',SITE_URL:B,FH_API:B,FS_API:B,TR_API:B,PAUSE:'0',IMPORT:f.includes('sync')&&imp?'1':'',LIVE_URL:B,TOKEN:'x'},stdio:'inherit'});p.on('exit',c=>c?no(Error(f+' '+c)):ok())});
 await run('tools/sync.mjs');let c=JSON.parse(fs.readFileSync('public/data/catalog.json'));
 const by=i=>c.find(x=>x.id===i);assert.equal(c.length,3);
 assert.equal(by(10).brand,'Escentric Molecules');assert.equal(by(10).name,'Molecule 01 + Champaca');assert.equal(by(10).stock,false);assert.equal(by(10).sizes.length,5);assert.equal(by(10).photo,'10-a.jpg');
 assert.deepEqual(by(7).byLevel,[['лимон','мята'],['роза'],['уд','ваниль']]);assert.equal(by(7).sizes[0].eur,7.5);assert.ok(by(13).photo);assert.ok(by(10).tr.lv.startsWith('T:'));assert.ok(!by(13).tr.lv);assert.equal(JSON.parse(fs.readFileSync('public/data/notes.json'))['уд'].en,'oud');
 assert.equal(JSON.parse(fs.readFileSync('public/data/lockers-ee.json')).length,30);assert.equal(JSON.parse(fs.readFileSync('data/review.json')).length,1);assert.ok(!fs.readFileSync('data/state.json','utf8').includes('Fake'));
 await run('tools/sync.mjs');assert.equal(JSON.parse(fs.readFileSync('public/data/catalog.json')).length,3);
-assert.equal(sent.length,1);assert.equal(sent[0].chat_id,1);assert.ok(sent[0].text.includes('1. Chanel No 5: 2'));await run('tools/deploy.mjs');assert.equal(released,1);s.close();console.log('ВСЕ ПРОВЕРКИ ПРОШЛИ',dir);
+imp=true;await run('tools/sync.mjs');const c2=JSON.parse(fs.readFileSync('public/data/catalog.json'));assert.equal(c2.length,4);assert.equal(c2.find(x=>x.id===3).date,30);assert.equal(c2.find(x=>x.id===3).photo,'3-z.jpg');assert.equal(deleted,1);assert.equal(sent.length,1);assert.equal(sent[0].chat_id,1);assert.ok(sent[0].text.includes('1. Chanel No 5: 2'));await run('tools/deploy.mjs');assert.equal(released,1);s.close();console.log('ВСЕ ПРОВЕРКИ ПРОШЛИ',dir);
