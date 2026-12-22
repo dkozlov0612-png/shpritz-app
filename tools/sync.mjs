@@ -43,18 +43,20 @@ if(TOKEN){
      if(['creator','administrator'].includes(a.status)){let t;try{t=summary(await wishes(process.env.TOKEN),J('public/data/catalog.json',[]))}catch{t='Сводка пока недоступна: база ещё не подключена.'}
       await api('sendMessage',{chat_id:m.chat.id,text:t.slice(0,4000)})}}catch{console.log('Сводку отправить не удалось')}}
    state.offset=u.update_id+1}}
- // Разовый импорт старых постов: бот-администратор пересылает каждый пост в личный чат администратора, читает его и сразу удаляет
+ // Разовый импорт старых постов: с согласия владельца бот-администратор копирует пост в личный чат владельца, читает и сразу удаляет копию
  if(process.env.IMPORT==='1'||!state.imported){
   let to=null;const adm=await api('getChatAdministrators',{chat_id:'@'+CHANNEL}),me=await api('getMe',{});
   console.log(`ИМПОРТ: бот @${me.username}, администраторов-людей: ${adm.filter(a=>!a.user.is_bot).length}, бот среди администраторов: ${adm.some(a=>a.user.id===me.id)}`);
   for(const a of adm){if(a.user.is_bot)continue;try{await api('sendChatAction',{chat_id:a.user.id,action:'typing'});to=a.user.id;break}catch(e){console.log('ИМПОРТ: администратор недоступен:',e.message)}}
   if(!to)console.log('ИМПОРТ: никто из администраторов не нажал Start в чате с ботом');
-  else{const end=Date.now()+50*6e4,pause=+(process.env.PAUSE??1100);let id=state.importAt||1,miss=0,got=0,why='';
+  else{const end=Date.now()+45*6e4,pause=+(process.env.PAUSE??2000);let id=state.importAt||1,miss=0,got=0,why='';
    const lim=()=>got||state.importAt?600:+(process.env.SCAN||1500);
    const pin=(await api('getChat',{chat_id:'@'+CHANNEL}).catch(()=>({}))).pinned_message;if(pin)console.log('ИМПОРТ: закреплён пост номер',pin.message_id);
-   while(miss<lim()&&Date.now()<end){let m=null;try{m=await api('forwardMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true})}catch(e){miss++;why=e.message;if(/protected content/i.test(why)){console.log('ИМПОРТ: в канале включён запрет копирования, посты прочитать нельзя');break}if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
+   while(miss<lim()&&Date.now()<end){let m=null;const tmp=[];try{const c=await api('copyMessage',{chat_id:to,from_chat_id:'@'+CHANNEL,message_id:id,disable_notification:true});tmp.push(c.message_id);
+     m=await api('forwardMessage',{chat_id:to,from_chat_id:to,message_id:c.message_id,disable_notification:true});tmp.push(m.message_id)}catch(e){miss++;why=e.message;if(/chat not found|bot was blocked|kicked|not a member|rights/i.test(why))break}
     if(m){if(!got)console.log('ИМПОРТ: первый пост номер',id);miss=0;got++;try{await take({...m,media_group_id:undefined},id,m.forward_origin?.date||m.date,m.date)}catch(e){console.log('Пост',id,'пропущен:',e.message)}
-     await api('deleteMessage',{chat_id:to,message_id:m.message_id}).catch(()=>{});await new Promise(r=>setTimeout(r,pause))}
+     }
+    if(tmp.length){await api('deleteMessages',{chat_id:to,message_ids:tmp}).catch(()=>console.log('ИМПОРТ: копия поста',id,'не удалилась'));await new Promise(r=>setTimeout(r,pause))}
     id++}
    const done=miss>=lim(),was=state.importAt;state.importAt=done?0:id;if(done&&(got||was))state.imported=true;console.log(`ИМПОРТ: прочитано постов ${got}, дошли до номера ${id-1}${done?', закончено':', нужно продолжить'}. Последний ответ: ${why}`)}}
  for(const k of Object.keys(state.groups).slice(0,-50))delete state.groups[k];
@@ -71,6 +73,6 @@ const translate=async cat=>{const URL_=process.env.TR_API||'https://translate.go
  W('public/data/notes.json',notes);if(err)console.log('Переводы: часть не удалась, повторим позже')};
 const cat=[],review=[];
 for(const[id,p]of Object.entries(state.posts)){const x=parsePost(p.text,brands);if(!x.sizes.length)continue; // не товар
- cat.push({id:+id,date:p.date,photo:p.photo,...x});if(!x.brand)review.push({id:+id,первая_строка:x.name})}
+ cat.push({id:+id,date:+id,photo:p.photo,...x});if(!x.brand)review.push({id:+id,первая_строка:x.name})}
 await translate(cat);cat.sort((a,b)=>b.date-a.date);W('public/data/catalog.json',cat);W('data/review.json',review);W('data/state.json',state);
 console.log(`Товаров: ${cat.length}, без бренда: ${review.length}`);
