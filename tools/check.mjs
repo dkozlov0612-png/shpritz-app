@@ -1,3 +1,5 @@
-// Проверка внешних сервисов вживую: индексы Omniva и перевод
-for(const[c,k,zs]of[['LVA','LV',['LV-1010','LV-3401']],['EST','EE',['10111','51003']],['LTU','LT',['LT-01100','01100','LT-44240']]])for(const z of zs){const r=await(await fetch(`https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=1&countryCode=${c}&postal=${z}`)).json();const g=r.candidates?.[0];console.log('CHECK',k,z,g?`${g.address} ${g.location.x.toFixed(2)},${g.location.y.toFixed(2)}`:'нет')}
-for(const to of['lv','en']){const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=ru&tl=${to}&dt=t`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({q:'Нежный аромат весеннего утра.'})});console.log('CHECK',to,r.status,r.ok?(await r.json())[0].map(x=>x[0]).join(''):'')}
+// Есть ли у нашего канала открытая веб-страница с постами
+const r=await fetch('https://t.me/s/shpritzlv');const h=await r.text();
+const ids=[...h.matchAll(/data-post="shpritzlv\/(\d+)"/g)].map(m=>+m[1]);
+console.log('CHECK',r.status,r.url,h.length,'постов на странице:',ids.length,ids[0],ids.at(-1));
+const i=h.indexOf('tgme_widget_message_wrap');if(i>0)console.log('CHECK HTML',h.slice(i,i+6000).replace(/\s+/g,' '));
