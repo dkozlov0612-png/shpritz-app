@@ -1,0 +1,10 @@
+workflows:
+  ios:
+    name: Приложение iPhone
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment: {xcode: latest, node: 24}
+    scripts:
+      - name: Сборка и снимки
+        script: bash ios-app/build.sh
+    artifacts: [ios-app/shots/*.png]
