@@ -207,3 +207,5 @@ hit('open');
 quiet=false;if(!admin)pullNow();
 if(admin)$('mode').hidden=false;else if(CFG.login&&!AU.user()&&!skipped())startView();
 $('box').addEventListener('submit',e=>{if(e.target.id!=='mailf')return;e.preventDefault();const m=$('ac-mail').value.trim(),w=$('ac-pw').value,up=e.submitter?.name==='up';acRun(()=>AU.mailIn(m,w,up))});
+// часы и батарея iPhone: светлые на чёрной шапке, тёмные на белом окне
+if(NAT){const bar=()=>Plug('StatusBar')?.setStyle({style:$('dlg').open&&!$('dlg').classList.contains('start')?'LIGHT':'DARK'}).catch(()=>{});new MutationObserver(bar).observe($('dlg'),{attributes:true,attributeFilter:['open','class']});bar()}
