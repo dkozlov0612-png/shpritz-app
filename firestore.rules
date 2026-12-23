@@ -27,7 +27,7 @@ service cloud.firestore {
       let x = request.resource.data;
       return x.keys().hasOnly(['d', 't', 'p', 'n'])
         && x.d is string && x.d.matches('20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
-        && x.t in ['open', 'view', 'cart', 'fav', 'col', 'order']
+        && x.t in ['open', 'view', 'cart', 'fav', 'col', 'order', 'ask']
         && x.p is string && x.p.matches('(i[0-9_]{1,10})?')
         && id == x.d + '_' + x.t + '_' + x.p;
     }
@@ -35,6 +35,14 @@ service cloud.firestore {
       allow read: if admin();
       allow create: if counter(id) && request.resource.data.n == 1;
       allow update: if counter(id) && request.resource.data.n == resource.data.n + 1;
+    }
+    // Client account data: only the client
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['j', 'at'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 200000
+        && request.resource.data.at is int;
     }
     // Admin list is written only by the owner's setup script
     match /admins/{uid} {

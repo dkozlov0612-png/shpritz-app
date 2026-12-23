@@ -23,7 +23,6 @@ if ! grep -q '"signIn"' <<<"$C"; then
   echo; echo "ОСТАЛСЯ ОДИН ШАГ: откройте https://console.firebase.google.com/project/$P/authentication и нажмите Get started."
   echo "Потом запустите эту команду ещё раз."; exit 0
 fi
-call PATCH "$IT/admin/v2/projects/$P/config?updateMask=client.permissions.disabledUserSignup" '{"client":{"permissions":{"disabledUserSignup":true}}}' >/dev/null
 DOC="https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/admins"
 if call GET "$DOC" | grep -q '/admins/'; then echo "Администратор уже есть"; else
   echo; echo "Придумайте вход администратора. Пароль на экране не показывается."

@@ -1,1 +1,12 @@
-{"omniva": {"LV": 3.2, "EE": 5, "LT": 5}, "telegram": "https://t.me/iuliia_shpritz", "instagram": "https://www.instagram.com/shpritz_raspiv_lv/"}
+{
+ "omniva": {
+  "LV": 3.2,
+  "EE": 5,
+  "LT": 5
+ },
+ "telegram": "https://t.me/iuliia_shpritz",
+ "instagram": "https://www.instagram.com/shpritz_raspiv_lv/",
+ "ai": "",
+ "login": false,
+ "google": false
+}
