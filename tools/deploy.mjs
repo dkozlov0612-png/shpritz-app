@@ -5,9 +5,9 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):e.name.startsWith('.')?[]:[d+'/'+e.name]);
 const used=new Set(JSON.parse(fs.readFileSync('public/data/catalog.json')).map(p=>p.photo).filter(Boolean).map(f=>f.replace(/\.\w+$/,'')));
 const files=Object.fromEntries(walk('public').filter(f=>!/^public\/(photos|thumbs)\//.test(f)||used.has(path.basename(f).replace(/\.\w+$/,''))).sort().map(f=>['/'+path.relative('public',f),fs.readFileSync(f)]));
-const v=sha(files['/app.js']+files['/parse.js']+files['/advisor.js']+files['/i18n.js']+files['/index.html']).slice(0,8);
-files['/app.js']=Buffer.from(String(files['/app.js']).replace("'./advisor.js'",`'./advisor.js?v=${v}'`).replace("'./i18n.js'",`'./i18n.js?v=${v}'`));
-files['/index.html']=Buffer.from(String(files['/index.html']).replace('app.js"',`app.js?v=${v}"`));
+const js=Object.keys(files).filter(k=>k.endsWith('.js')&&k!=='/sw.js'),v=sha(js.map(k=>files[k]).join()+files['/index.html']+files['/admin.html']).slice(0,8);
+for(const k of js)files[k]=Buffer.from(String(files[k]).replace(/from '\.\/([a-z0-9]+\.js)'/g,`from './$1?v=${v}'`));
+for(const k of['/index.html','/admin.html'])files[k]=Buffer.from(String(files[k]).replace(/src="(app|admin)\.js"/,`src="$1.js?v=${v}"`));
 const all=sha(Object.entries(files).map(([k,b])=>k+sha(b)).join());
 try{const r=await fetch(LIVE+'/version.txt?'+Date.now());if(r.ok&&(await r.text())===all){console.log('Изменений нет');process.exit(0)}}catch{}
 files['/version.txt']=Buffer.from(all);

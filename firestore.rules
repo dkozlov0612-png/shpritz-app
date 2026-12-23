@@ -1,12 +1,44 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anonymous perfume names typed by clients: add only, nobody can read from the app
+    function admin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // Anonymous perfume names typed by clients: anyone adds, only admin reads
     match /wishes/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 80;
+      allow read, delete: if admin();
+    }
+    // Admin edits of the catalogue and replaced photos: public to read
+    match /pub/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    match /photos/{id} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+    // Anonymous counters: anyone may only add one
+    function counter(id) {
+      let x = request.resource.data;
+      return x.keys().hasOnly(['d', 't', 'p', 'n'])
+        && x.d is string && x.d.matches('20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+        && x.t in ['open', 'view', 'cart', 'fav', 'col', 'order']
+        && x.p is string && x.p.matches('(i[0-9_]{1,10})?')
+        && id == x.d + '_' + x.t + '_' + x.p;
+    }
+    match /stats/{id} {
+      allow read: if admin();
+      allow create: if counter(id) && request.resource.data.n == 1;
+      allow update: if counter(id) && request.resource.data.n == resource.data.n + 1;
+    }
+    // Admin list is written only by the owner's setup script
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
     }
   }
 }

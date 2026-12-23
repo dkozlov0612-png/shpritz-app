@@ -6,3 +6,5 @@
 - Бренд не распознан: список в `data/review.json`. Надёжный вид первой строки: `Название | Бренд`.
 - Цена Omniva: `public/data/settings.json`.
 - Токен бота хранится только в секрете `BOT_TOKEN`.
+
+- Админка: https://shpritz-app.web.app/admin.html. Правки хранятся в Firestore (`pub/edits`) поверх каталога из канала. Первый вход создаёт `tools/setup.sh`.
