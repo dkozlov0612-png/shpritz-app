@@ -1,11 +1,11 @@
 // Shpritz Perfume: каталог, фильтры, корзина, картинка заказа
-import {advise} from './advisor.js';import {tr,lang,setLang,LANGS,LOC} from './i18n.js';import {loadEdits,applyEdit,key,hit,loadPhoto} from './store.js';import * as AU from './auth.js';import PRIV from './privacy.js';
+import {advise} from './advisor.js';import {tr,lang,setLang,LANGS,LOC} from './i18n.js';import {loadEdits,applyEdit,key,hit,loadPhoto,loadJson,NAT,BASE,Plug} from './store.js';import * as AU from './auth.js';import PRIV from './privacy.js';
 // администратор открывает приложение сразу в админке, если не выбрал режим покупателя
 const admin=(()=>{try{return localStorage.shpritzAdmin==='1'&&!!localStorage.shpritzUser}catch{return false}})();
 if(admin&&localStorage.shpritzMode!=='buyer'){location.replace('admin.html');await new Promise(()=>{})}
-const load=async(f,d)=>{try{const r=await fetch('data/'+f+'.json');if(!r.ok)throw 0;return await r.json()}catch{return d}};
+const load=loadJson;
 const[CFG0,NT,RAW,ED]=await Promise.all([load('settings',{}),load('notes',{}),load('catalog',null),loadEdits()]);
-const CFG={...CFG0,...ED.s,omniva:{...CFG0.omniva,...ED.s.omniva}};
+const CFG={...CFG0,...ED.s,...(NAT?{google:false}:{}),omniva:{...CFG0.omniva,...ED.s.omniva}};
 // название ноты на языке клиента
 const N=n=>lang==='ru'?n:NT[n.toLowerCase()]?.[lang]||n;
 const LANDS={LV:['Латвия','LVA','LV-1010'],EE:['Эстония','EST','10111'],LT:['Литва','LTU','LT-01100']},LOCK={};
@@ -18,7 +18,7 @@ const flacon=p=>{const[w,h,q]=SH[p.id%6],x=150-w/2,y=266-h,d='#bdbdbd',l='#edede
 // заменённое администратором фото грузим, когда оно попадает на экран
 const PH=new Map(),io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const i=e.target,k=i.dataset.ph;if(!PH.has(k))PH.set(k,loadPhoto(k));PH.get(k).then(u=>i.src=u).catch(()=>PH.delete(k))}},{rootMargin:'300px'});
 new MutationObserver(()=>document.querySelectorAll('img[data-ph]:not([data-w])').forEach(i=>{i.dataset.w=1;io.observe(i)})).observe(document.body,{childList:true,subtree:true});
-const art=(p,big)=>p.ph?`<img data-ph="${p.id}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">`:p.photo?`<img src="${big?'photos/'+encodeURIComponent(p.photo):'thumbs/'+encodeURIComponent(p.photo.replace(/\.jpg$/,'.webp'))}" ${big?'':`onerror="this.onerror=null;this.src='photos/${encodeURIComponent(p.photo)}'"`} alt="" loading="lazy" decoding="async">`:flacon(p);
+const art=(p,big)=>p.ph?`<img data-ph="${p.id}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">`:p.photo?`<img src="${BASE}${big?'photos/'+encodeURIComponent(p.photo):'thumbs/'+encodeURIComponent(p.photo.replace(/\.jpg$/,'.webp'))}" ${big?'':`onerror="this.onerror=null;this.src='${BASE}photos/${encodeURIComponent(p.photo)}'"`} alt="" loading="lazy" decoding="async">`:flacon(p);
 const P=(RAW||[]).filter(p=>!ED.p[key(p.id)]?.hide).map(p=>applyEdit(p,ED.p[key(p.id)])).map(p=>({...p,notes:p.byLevel.flat()})),byId=new Map(P.map(p=>[p.id,p])),TOP=Math.max(10,Math.ceil(Math.max(0,...P.map(p=>Math.min(...p.sizes.map(s=>s.eur))))/5)*5,...P.flatMap(p=>p.sizes.map(s=>Math.ceil(s.eur))));
 // аккаунт: любое изменение через пару секунд уходит в базу
 let syncT=0,quiet=true;const stamp=t=>{try{localStorage.shpritzAt=t}catch{}},at=()=>{try{return+localStorage.shpritzAt||0}catch{return 0}};
@@ -150,8 +150,13 @@ const draw=async()=>{try{await Promise.all([400,600].map(w=>document.fonts.load(
  f(600,28,3);x.fillText('OMNIVA, '+tr(LANDS[loc.k][0]).toUpperCase(),M,y);y+=52;f(400,36);right(price()==null?tr('уточняется'):eur(price()),y);for(const s of wrapT(loc.n,W-2*M-230)){x.fillText(s,M,y);y+=48};f(400,32);mute();const adr=[loc.a,loc.k==='LV'?'':loc.c.split(', ').at(-1)].filter(Boolean).join(', ');for(const s of wrapT(adr,W-2*M)){x.fillText(s,M,y);y+=44}
  y+=30;ink();f(600,28,3);x.fillText(tr('Получатель').toUpperCase(),M,y);y+=52;f(400,36);for(const s of wrapT(me.first.trim()+' '+me.last.trim(),W-2*M)){x.fillText(s,M,y);y+=48}x.fillText(me.phone.trim(),M,y);y+=48;if(nick()){x.fillText('Instagram '+nick(),M,y);y+=48}
  y-=10;rule(y,3,'#0a0a0a');y+=90;f(400,54);x.fillText(tr('Итого'),M,y);right(eur(goods()+ship()),y);const o=document.createElement('canvas');o.width=W;o.height=y+80;o.getContext('2d').drawImage(c,0,0);return o};
+// ссылка сразу в переписку, а не в профиль
+const igChat=()=>{const m=(CFG.instagram||'').match(/instagram\.com\/([\w.]+)/);return m?'https://ig.me/m/'+m[1]:CFG.instagram};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+const orderFile=async()=>(await Plug('Filesystem').writeFile({path:'shpritz-order.png',data:await b64(blob),directory:'CACHE'})).uri;
+const savePic=async()=>{await Plug('Media').savePhoto({path:await orderFile()})};
 const picView=async()=>{hit('order');const c=await draw();blob=await new Promise(r=>c.toBlob(r,'image/png'));
- show(bar('Картинка заказа')+`<img id="pic" alt="Заказ на ${eur(goods()+ship())}" src="${c.toDataURL()}"><button class="go" data-a="share">Поделиться</button><p id="msg" class="mute" style="margin:0" role="status">Отправьте картинку менеджеру в удобном приложении.</p><div class="pair">${[['Telegram',CFG.telegram],['Instagram',CFG.instagram]].map(([n,u])=>u?`<a href="${E(u)}" target="_blank" rel="noopener">${n}</a>`:`<button data-a="nolink" data-v="${n}">${n}</button>`).join('')}</div><button class="link" data-a="cart">Назад в корзину</button>`)};
+ show(bar('Картинка заказа')+`<img id="pic" alt="Заказ на ${eur(goods()+ship())}" src="${c.toDataURL()}"><button class="go" data-a="share">Поделиться</button>${NAT?'<button class="go ghost" data-a="savePic">Сохранить в Фото</button>':''}<p id="msg" class="mute" style="margin:0" role="status">Отправьте картинку менеджеру в удобном приложении.</p><div class="pair">${[['Telegram',CFG.telegram],['Instagram',igChat()]].filter(x=>x[1]).map(([n,u])=>`<a href="${E(u)}" target="_blank" rel="noopener" ${NAT?`data-a="saveGo" data-v="${E(u)}"`:''}>${n}</a>`).join('')}</div><button class="link" data-a="cart">Назад в корзину</button>`)};
 const setCol=(st)=>{const c=colOf(cur.id);if(!c)hit('col',cur.id);if(c)my.col=my.col.filter(x=>x!==c);else my.col.unshift({...snap(cur),st});keep();list();product()};
 const togFav=id=>{if(!isFav(id))hit('fav',id);my.fav=isFav(id)?my.fav.filter(f=>f.id!==id):[snap(byId.get(id)),...my.fav];keep();list()};
 const privView=()=>show((privBack=view==='start',bar('Конфиденциальность'))+PRIV[lang].map(([h,t])=>`<div data-raw><b>${E(h)}</b><p style="margin:4px 0 0">${E(t)}</p></div>`).join('')+`<div class="pair">${[['Telegram',CFG.telegram],['Instagram',CFG.instagram]].filter(x=>x[1]).map(([n,u])=>`<a href="${E(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>`);
@@ -184,8 +189,10 @@ const A={skip:()=>{skip();view='my';mailUi=false;acErr='';$('dlg').close()},toAd
  reset:()=>{F=F0();q=$('q').value='';bq=$('bq').value='';list();$('dlg').close()},inc:v=>{cart[v].q++;save();cartView()},dec:v=>{if(--cart[v].q<1)cart.splice(v,1);save();cartView()},
  land:v=>{if(v===land)return;land=v;loc=null;hits=[];zs='';zip='';save();lockers(v);redraw()},lockEdit:()=>{pickL=true;hits=[];zs='';zip='';redraw();$('zip').focus()},meEdit:()=>{editMe=true;cartView();$('me-first').focus()},lang:v=>setLang(v),lock:v=>{loc=(LOCK[land]||[]).find(l=>l.z===v)||null;pickL=!loc;hits=[];zs='';zip='';save();redraw()},pic:picView,cart:cartView,
  nolink:v=>$('msg').textContent=`Ссылку на ваш ${v} добавим, когда вы её пришлёте.`,
- share:async()=>{const f=new File([blob],'shpritz-order.png',{type:'image/png'});try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]})}catch(e){if(e?.name!=='AbortError')$('msg').textContent='Этот браузер не умеет делиться картинкой. Удерживайте картинку, чтобы сохранить, или сделайте скриншот.'}}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b);else if(e.target===$('dlg'))$('dlg').close()});
+ savePic:async()=>{try{await savePic();$('msg').textContent='Картинка сохранена в Фото.'}catch{$('msg').textContent='Не получилось сохранить. Разрешите доступ к Фото в настройках iPhone.'}},
+ saveGo:async v=>{try{await savePic();$('msg').textContent='Картинка сохранена в Фото. Прикрепите её в чате.'}catch{$('msg').textContent='Не получилось сохранить. Разрешите доступ к Фото в настройках iPhone.';return}setTimeout(()=>window.open(v,'_blank'),900)},
+ share:async()=>{if(NAT){try{await Plug('Share').share({files:[await orderFile()]})}catch{}return}const f=new File([blob],'shpritz-order.png',{type:'image/png'});try{if(!navigator.canShare?.({files:[f]}))throw 0;await navigator.share({files:[f]})}catch(e){if(e?.name!=='AbortError')$('msg').textContent='Этот браузер не умеет делиться картинкой. Удерживайте картинку, чтобы сохранить, или сделайте скриншот.'}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(b.dataset.a==='saveGo')e.preventDefault();A[b.dataset.a](b.dataset.v,b)}else if(e.target===$('dlg'))$('dlg').close()});
 $('openCart').onclick=$('fab').onclick=()=>{naming=false;editMe=false;pickL=false;cartView()};$('openMy').onclick=A.my;$('box').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ask')ask(e.target.value);else if(e.key==='Enter'&&e.target.id==='aiq')aiAsk(e.target.value);else if(e.key==='Enter'&&e.target.id==='cname')A.cartKeep();else if(e.key==='Enter'&&e.target.id==='own')A.own()});$('sort').onchange=list;$('openQ').onclick=()=>{const h=$('find').hidden=!$('find').hidden;$('openQ').setAttribute('aria-expanded',!h);h?(q=$('q').value='',list()):$('q').focus()};$('openF').onclick=filters;
 $('bq').oninput=e=>{bq=e.target.value;if(!bq.trim())F.brand='';list();$('brands').scrollLeft=0};
 $('q').oninput=e=>{q=e.target.value;list()};

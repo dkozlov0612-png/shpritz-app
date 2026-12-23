@@ -1,5 +1,9 @@
 // Общее для приложения и админки: база Firestore, правки администратора, анонимная статистика
 export const FS='https://firestore.googleapis.com/v1/projects/shpritz-app/databases/(default)/documents';
+// в приложении из App Store страницы лежат внутри, а каталог и фото приходят с сервера
+export const NAT=typeof window!=='undefined'&&!!window.Capacitor?.isNativePlatform?.(),BASE=NAT?'https://shpritz-app.web.app/':'',Plug=n=>window.Capacitor?.Plugins?.[n];
+export const loadJson=async(f,d)=>{for(const b of NAT?[BASE,'']:[''])try{const r=await fetch(b+'data/'+f+'.json',NAT?{signal:AbortSignal.timeout(6000)}:{});if(r.ok)return await r.json()}catch{}return d};
+export const fbConf=async()=>(await fetch(NAT?'data/fb.json':'/__/firebase/init.json')).json();
 const DB='projects/shpritz-app/databases/(default)/documents';
 export const key=id=>'i'+String(id).replace('.','_');
 const J=s=>{try{return JSON.parse(s)}catch{return null}};

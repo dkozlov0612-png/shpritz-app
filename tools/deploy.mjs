@@ -12,7 +12,7 @@ const all=sha(Object.entries(files).map(([k,b])=>k+sha(b)).join());
 try{const r=await fetch(LIVE+'/version.txt?'+Date.now());if(r.ok&&(await r.text())===all){console.log('Изменений нет');process.exit(0)}}catch{}
 files['/version.txt']=Buffer.from(all);
 const call=async(m,u,b)=>{const r=await fetch(u.startsWith('http')?u:API+u,{method:m,headers:{authorization:'Bearer '+T,'content-type':'application/json'},body:b&&JSON.stringify(b)});const t=await r.text();if(!r.ok)throw Error(`${m} ${r.status}: ${t.slice(0,400)}`);return t?JSON.parse(t):{}};
-const ver=(await call('POST',`sites/${SITE}/versions`,{config:{headers:[{glob:'**',headers:{'Cache-Control':'no-cache'}},...['photos','thumbs'].map(d=>({glob:`/${d}/**`,headers:{'Cache-Control':'public,max-age=31536000,immutable'}}))]}})).name;
+const ver=(await call('POST',`sites/${SITE}/versions`,{config:{headers:[{glob:'**',headers:{'Cache-Control':'no-cache'}},{glob:'/data/**',headers:{'Access-Control-Allow-Origin':'*'}},...['photos','thumbs'].map(d=>({glob:`/${d}/**`,headers:{'Cache-Control':'public,max-age=31536000,immutable'}}))]}})).name;
 const gz={},map={};for(const[k,b]of Object.entries(files)){const z=zlib.gzipSync(b,{level:9});gz[sha(z)]=z;map[k]=sha(z)}
 const K=Object.keys(map);for(let i=0;i<K.length;i+=1000){const r=await call('POST',ver+':populateFiles',{files:Object.fromEntries(K.slice(i,i+1000).map(k=>[k,map[k]]))});
  for(const h of r.uploadRequiredHashes||[]){const u=await fetch(r.uploadUrl+'/'+h,{method:'POST',headers:{authorization:'Bearer '+T,'content-type':'application/octet-stream'},body:gz[h]});if(!u.ok)throw Error('Загрузка файла: '+u.status)}}

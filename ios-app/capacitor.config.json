@@ -1,0 +1,22 @@
+{
+ "appId": "lv.shpritz.app",
+ "appName": "Shpritz",
+ "webDir": "www",
+ "ios": {
+  "contentInset": "never",
+  "backgroundColor": "#0a0a0a",
+  "scheme": "Shpritz"
+ },
+ "plugins": {
+  "SplashScreen": {
+   "launchAutoHide": true,
+   "launchShowDuration": 700,
+   "backgroundColor": "#0a0a0a",
+   "showSpinner": false
+  },
+  "StatusBar": {
+   "style": "DARK",
+   "overlaysWebView": true
+  }
+ }
+}

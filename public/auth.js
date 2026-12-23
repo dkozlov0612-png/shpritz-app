@@ -1,9 +1,9 @@
 // Вход клиента: почта с паролем или Google. Данные лежат в users/{uid}, читает их только сам клиент
-import {FS} from './store.js';
+import {FS,fbConf} from './store.js';
 let cfg=null,a=null;try{a=JSON.parse(localStorage.shpritzUser||'null')}catch{}
 export const user=()=>a;
 const keep=()=>{try{a?localStorage.shpritzUser=JSON.stringify(a):delete localStorage.shpritzUser}catch{}};
-const conf=async()=>{if(cfg)return cfg;const r=await fetch('/__/firebase/init.json');const j=await r.json();if(!j.apiKey)throw Error('Не получилось. Попробуйте позже.');return cfg=j};
+const conf=async()=>{if(cfg)return cfg;const j=await fbConf().catch(()=>({}));if(!j.apiKey)throw Error('Не получилось. Попробуйте позже.');return cfg=j};
 const ER={EMAIL_NOT_FOUND:'Неверная почта или пароль.',INVALID_PASSWORD:'Неверная почта или пароль.',INVALID_LOGIN_CREDENTIALS:'Неверная почта или пароль.',INVALID_EMAIL:'Проверьте адрес почты.',EMAIL_EXISTS:'Такая почта уже есть. Нажмите «Войти».',WEAK_PASSWORD:'Пароль слишком простой.',TOO_MANY_ATTEMPTS_TRY_LATER:'Слишком много попыток. Подождите несколько минут.',CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Войдите заново и повторите.'};
 const idp=async(m,b)=>{const c=await conf(),r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${c.apiKey}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(ER[(j.error?.message||'').split(' ')[0]]||'Не получилось. Попробуйте позже.');return j};
 const set=j=>{a={uid:j.localId,mail:j.email,id:j.idToken,rt:j.refreshToken,exp:Date.now()+j.expiresIn*1e3};keep()};

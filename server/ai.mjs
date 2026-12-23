@@ -1,7 +1,7 @@
 // ИИ-консультант: держит ключ Gemini, лимиты и каталог. Тексты клиентов нигде не сохраняет и в журнал не пишет
 import http from 'node:http';import crypto from 'node:crypto';
 const env=process.env,SITE=env.SITE_URL||'https://shpritz-app.web.app',FS=(env.FS_API||'https://firestore.googleapis.com')+'/v1/projects/shpritz-app/databases/(default)/documents',GM=env.GM_API||'https://generativelanguage.googleapis.com';
-const OK=new Set(['https://shpritz-app.web.app','https://shpritz-app.firebaseapp.com']),key=id=>'i'+String(id).replace('.','_');
+const OK=new Set(['https://shpritz-app.web.app','https://shpritz-app.firebaseapp.com','capacitor://localhost']),key=id=>'i'+String(id).replace('.','_');
 const J=async(u,o)=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000),...o});if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{code:r.status});return r.json()};
 let mt={exp:0};const token=async()=>{if(mt.exp>Date.now())return mt.t;const j=await J((env.MD_API||'http://metadata.google.internal')+'/computeMetadata/v1/instance/service-accounts/default/token',{headers:{'Metadata-Flavor':'Google'}});mt={t:j.access_token,exp:Date.now()+(j.expires_in-120)*1e3};return mt.t};
 let ctx={exp:0};const load=async()=>{if(ctx.exp>Date.now())return ctx;

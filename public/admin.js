@@ -1,22 +1,22 @@
 // Админка: вход, правка каталога, статистика
-import {FS,key,readEdits,applyEdit,loadPhoto} from './store.js';
+import {FS,BASE,loadJson,fbConf,key,readEdits,applyEdit,loadPhoto} from './store.js';
 const $=id=>document.getElementById(id),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),eur=n=>n.toFixed(2).replace('.',',')+' €';
 let me=null,apiKey='',P=[],byK=new Map(),ed={p:{},s:{}},cfg={},tab='items',flt='all',q='',cur=null,ph=null,days=7,st=null,wish=null,busy=false,scrollY0=0;
 try{me=JSON.parse(localStorage.shpritzUser||'null')}catch{}
 const keepMe=()=>{try{if(me)localStorage.shpritzUser=JSON.stringify(me)}catch{}};
 let mt;const say=(t,ms=3500)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,ms)};
-const getKey=async()=>{if(apiKey)return apiKey;const r=await fetch('/__/firebase/init.json').catch(()=>null);const j=r?.ok?await r.json().catch(()=>({})):{};if(!j.apiKey)throw Error('Вход ещё не настроен: выполните команду настройки в Cloud Shell.');return apiKey=j.apiKey};
+const getKey=async()=>{if(apiKey)return apiKey;const j=await fbConf().catch(()=>({}));if(!j.apiKey)throw Error('Вход ещё не настроен: выполните команду настройки в Cloud Shell.');return apiKey=j.apiKey};
 const token=async()=>{if(!me)throw Error('Войдите заново.');if(me.exp>Date.now()+6e4)return me.id;
  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+await getKey(),{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:me.rt})});
  if(!r.ok){if(r.status===400)out();throw Error('Войдите заново.')}const j=await r.json();me={...me,id:j.id_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1e3};keepMe();return me.id};
 const fs=async(m,u,b)=>{const r=await fetch(FS+u,{method:m,headers:{authorization:'Bearer '+await token(),'content-type':'application/json'},body:b&&JSON.stringify(b)});if(r.status===404&&m==='GET')return null;if(r.status===403)throw Error('Нет прав администратора.');if(!r.ok)throw Error('База не ответила ('+r.status+').');return r.json()};
 const out=()=>{me=null;try{for(const k of['shpritzUser','shpritzAdmin','shpritzMode','shpritz','shpritzMy','shpritzMe','shpritzAt','shpritzSkip'])delete localStorage[k]}catch{}location.replace('./')};
 // данные
-const loadAll=async()=>{const g=async f=>{const r=await fetch('data/'+f+'.json');if(!r.ok)throw Error('Каталог не загрузился.');return r.json()};
+const loadAll=async()=>{const g=async f=>{const r=await loadJson(f,null);if(!r)throw Error('Каталог не загрузился.');return r};
  const[c,s,e]=await Promise.all([g('catalog'),g('settings'),fs('GET','/pub/edits')]);P=c;byK=new Map(P.map(p=>[key(p.id),p]));cfg=s;ed=readEdits(e)};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const saveEdit=async(k,e)=>{const has=e&&Object.keys(e).length;await fs('PATCH','/pub/edits?updateMask.fieldPaths=p.'+k,{fields:{p:{mapValue:{fields:has?{[k]:{stringValue:JSON.stringify(e)}}:{}}}}});if(has)ed.p[k]=e;else delete ed.p[k]};
-const pic=(p,e,c='')=>e?.ph?`<img class="${c}" data-ph="${key(p.id)}" alt="">`:p.photo?`<img class="${c}" src="thumbs/${encodeURIComponent(p.photo.replace(/\.jpg$/,'.webp'))}" loading="lazy" alt="">`:`<span class="no ${c}"></span>`;
+const pic=(p,e,c='')=>e?.ph?`<img class="${c}" data-ph="${key(p.id)}" alt="">`:p.photo?`<img class="${c}" src="${BASE}thumbs/${encodeURIComponent(p.photo.replace(/\.jpg$/,'.webp'))}" loading="lazy" alt="">`:`<span class="no ${c}"></span>`;
 const phs=()=>document.querySelectorAll('img[data-ph]').forEach(async i=>{const k=i.dataset.ph;delete i.dataset.ph;try{i.src=await loadPhoto(k.slice(1))}catch{}});
 // экраны
 const rows=()=>{const t=q.toLowerCase().trim();return P.map(p=>({k:key(p.id),p,e:ed.p[key(p.id)],x:applyEdit(p,ed.p[key(p.id)])})).filter(({e,x})=>(flt==='all'||flt==='hid'&&e?.hide||flt==='ed'&&e||flt==='out'&&!x.stock)&&(!t||(x.brand+' '+x.name).toLowerCase().includes(t)))};
