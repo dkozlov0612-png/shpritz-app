@@ -24,12 +24,14 @@ if ! grep -q '"signIn"' <<<"$C"; then
   echo "Потом запустите эту команду ещё раз."; exit 0
 fi
 DOC="https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/admins"
-if call GET "$DOC" | grep -q '/admins/'; then echo "Администратор уже есть"; else
-  echo; echo "Придумайте вход администратора. Пароль на экране не показывается."
-  read -rp "Почта: " M; while :; do read -rsp "Пароль, не меньше 10 знаков: " W; echo; [ ${#W} -ge 10 ] && break; echo "Слишком короткий."; done
-  B=$(M="$M" W="$W" python3 -c 'import json,os;print(json.dumps({"email":os.environ["M"].strip(),"password":os.environ["W"],"emailVerified":True}))')
-  U=$(call POST "$IT/v1/projects/$P/accounts" "$B" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("localId",""));print(d.get("error",{}).get("message",""),file=sys.stderr)'); unset W B
-  [ -n "$U" ] || U=$(call POST "$IT/v1/projects/$P/accounts:lookup" "$(M="$M" python3 -c 'import json,os;print(json.dumps({"email":[os.environ["M"].strip()]}))')" | python3 -c 'import json,sys;print((json.load(sys.stdin).get("users") or [{}])[0].get("localId",""))')
+if [ "$1" != "пароль" ] && call GET "$DOC" | grep -q '/admins/'; then echo "Администратор уже есть"; else
+  echo; echo "Логин администратора: admin. Придумайте пароль, на экране он не показывается."
+  while :; do read -rsp "Пароль, не меньше 10 знаков: " W; echo; [ ${#W} -ge 10 ] || { echo "Слишком короткий."; continue; }; read -rsp "Ещё раз: " W2; echo; [ "$W" = "$W2" ] && break; echo "Пароли не совпали."; done
+  js() { W="$W" U="$1" python3 -c 'import json,os;d={"email":"admin@shpritz.lv","password":os.environ["W"],"emailVerified":True};u=os.environ["U"];d.update({"localId":u} if u else {});print(json.dumps(d))'; }
+  # если такой вход уже есть, пароль заменяется на новый
+  U=$(call POST "$IT/v1/projects/$P/accounts:lookup" '{"email":["admin@shpritz.lv"]}' | python3 -c 'import json,sys;print((json.load(sys.stdin).get("users") or [{}])[0].get("localId",""))')
+  R=$(call POST "$IT/v1/projects/$P/accounts${U:+:update}" "$(js "$U")"); unset W W2
+  U=$(python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("localId",""));print(d.get("error",{}).get("message",""),file=sys.stderr)' <<<"$R")
   [ -n "$U" ] || { echo "Не получилось создать вход, пришлите фото экрана"; exit 1; }
   call PATCH "$DOC/$U" '{"fields":{"ok":{"booleanValue":true}}}' | grep -q '/admins/' && echo "Администратор создан"
 fi
